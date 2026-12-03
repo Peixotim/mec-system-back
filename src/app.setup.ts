@@ -4,6 +4,7 @@ import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import { DomainError } from './common/errors/domainError.js';
 import { ErrorsFilter } from './common/errors/errors.filter.js';
+import { badRequestMessage } from './common/validation/parse.js';
 import type { Env } from './config/env.js';
 import { envToken } from './config/env.module.js';
 
@@ -25,7 +26,9 @@ export function configureApp(app: NestExpressApplication) {
   app.use(cookieParser());
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({
-      exceptionFactory: (issues) => new DomainError(issues[0].message),
+      // An issue without a path means the body itself is not a form.
+      exceptionFactory: ([issue]) =>
+        new DomainError(issue.path?.length ? issue.message : badRequestMessage),
     }),
   );
   app.useGlobalFilters(new ErrorsFilter());
