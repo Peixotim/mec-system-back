@@ -1,3 +1,4 @@
+import { DiscoveryModule } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request, { type Response } from 'supertest';
@@ -51,7 +52,9 @@ export function signInCustomer(app: NestExpressApplication, customer: Customer) 
 }
 
 export async function createTestApp() {
-  const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  const module = await Test.createTestingModule({
+    imports: [AppModule, DiscoveryModule],
+  }).compile();
   const app = module.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
   await app.init();
