@@ -1,0 +1,84 @@
+import { Body, Controller, Get, HttpCode, Ip, Post, Req, Res } from '@nestjs/common';
+import type { Response } from 'express';
+import { DomainError } from '../../common/errors/domainError.js';
+import {
+  customerLoginSchema,
+  staffLoginSchema,
+  type CustomerLogin,
+  type StaffLogin,
+} from './auth.schemas.js';
+import { AuthService, describeIdentity } from './auth.service.js';
+import type { AuthenticatedRequest, Identity, IssuedTokens } from './auth.types.js';
+import { clearAuthCookies, refreshCookie, setAuthCookies } from './cookies.js';
+import { expiredSession, SessionService } from './session.service.js';
+
+const refreshTokenOf = (request: AuthenticatedRequest) =>
+  (request.cookies as Record<string, string | undefined>)[refreshCookie];
+
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly sessions: SessionService,
+  ) {}
+
+  @Post('staff/login')
+  @HttpCode(200)
+  async staffLogin(
+    @Body({ schema: staffLoginSchema }) input: StaffLogin,
+    @Ip() address: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.open(response, await this.auth.signInStaff(input, address));
+  }
+
+  @Post('customer/login')
+  @HttpCode(200)
+  async customerLogin(
+    @Body({ schema: customerLoginSchema }) input: CustomerLogin,
+    @Ip() address: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.open(response, await this.auth.signInCustomer(input, address));
+  }
+
+  @Post('refresh')
+  @HttpCode(200)
+  async refresh(
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    try {
+      const tokens = await this.sessions.rotate(refreshTokenOf(request) ?? '');
+      const identity = await this.sessions.resolve(tokens.accessToken);
+      if (!identity) throw expiredSession();
+      return this.open(response, { identity, tokens });
+    } catch (error) {
+      if (error instanceof DomainError) clearAuthCookies(response);
+      throw error;
+    }
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  async logout(
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    if (request.auth) await this.sessions.revoke(request.auth.sessionId);
+    const refreshToken = refreshTokenOf(request);
+    if (refreshToken) await this.sessions.revokeByRefresh(refreshToken);
+    clearAuthCookies(response);
+  }
+
+  @Get('me')
+  me(@Req() request: AuthenticatedRequest) {
+    if (!request.auth) throw new DomainError('Entre para continuar.', 401);
+    return describeIdentity(request.auth);
+  }
+
+  private open(response: Response, session: { identity: Identity; tokens: IssuedTokens }) {
+    setAuthCookies(response, session.tokens);
+    return describeIdentity(session.identity);
+  }
+}
