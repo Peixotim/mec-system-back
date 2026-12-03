@@ -7,6 +7,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
 import { VehiclesModule } from './modules/vehicles/vehicles.module.js';
 
@@ -20,6 +21,7 @@ import { VehiclesModule } from './modules/vehicles/vehicles.module.js';
     StaffModule,
     CustomersModule,
     VehiclesModule,
+    OrdersModule,
     HealthModule,
   ],
 })
