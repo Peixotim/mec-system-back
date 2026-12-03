@@ -4,6 +4,7 @@ import { EntityManager, FindOptionsWhere, Repository } from 'typeorm';
 import { DomainError } from '../../common/errors/domainError.js';
 import { uniqueViolation } from '../../common/errors/uniqueViolation.js';
 import { Customer } from '../customers/customer.entity.js';
+import { OrderSummariesService } from '../orders/orderSummaries.service.js';
 import { Vehicle } from './vehicle.entity.js';
 import type { NewVehicleInput, VehicleInput, VehicleQuery } from './vehicles.schemas.js';
 import { ownedVehicleView, vehicleDetail } from './vehicles.view.js';
@@ -21,7 +22,10 @@ const translate =
 
 @Injectable()
 export class VehiclesService {
-  constructor(@InjectRepository(Vehicle) private readonly vehicles: Repository<Vehicle>) {}
+  constructor(
+    @InjectRepository(Vehicle) private readonly vehicles: Repository<Vehicle>,
+    private readonly orders: OrderSummariesService,
+  ) {}
 
   async list({ plate, customerId }: VehicleQuery) {
     const where: FindOptionsWhere<Vehicle> = {};
@@ -41,7 +45,7 @@ export class VehiclesService {
       relations: { customer: true, orders: true },
     });
     if (!vehicle) throw notFound();
-    return vehicleDetail(vehicle);
+    return { ...vehicleDetail(vehicle), orders: await this.orders.list({ vehicleId: id }) };
   }
 
   async insert(manager: EntityManager, input: NewVehicleInput) {
