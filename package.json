@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "migration:generate": "nest build && typeorm migration:generate -d dist/database/cliDataSource.js",
-    "migration:check": "nest build && typeorm migration:generate -d dist/database/cliDataSource.js --check src/database/migrations/Pending",
+    "migration:check": "nest build && typeorm migration:run -d dist/database/cliDataSource.js && typeorm migration:generate -d dist/database/cliDataSource.js --check src/database/migrations/Pending",
     "owner:create": "node dist/commands/createOwner.js",
     "prepare": "husky"
   },
@@ -26,6 +26,7 @@
     "@nestjs/core": "^12.6.3",
     "@nestjs/platform-express": "^12.6.3",
     "@nestjs/typeorm": "^12.0.3",
+    "argon2": "^0.45.2",
     "cookie-parser": "^1.4.7",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
