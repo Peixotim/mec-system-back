@@ -5,8 +5,10 @@ import { CryptoModule } from './common/crypto/crypto.module.js';
 import { EnvModule } from './config/env.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CustomersModule } from './modules/customers/customers.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
+import { VehiclesModule } from './modules/vehicles/vehicles.module.js';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { StaffModule } from './modules/staff/staff.module.js';
     AccessModule,
     AuthModule,
     StaffModule,
+    CustomersModule,
+    VehiclesModule,
     HealthModule,
   ],
 })
