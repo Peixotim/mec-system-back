@@ -13,3 +13,10 @@ export async function createTestApp() {
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
+
+const tables =
+  'staff, customers, vehicles, service_orders, service_entries, photos, quote_items, sessions, login_attempts';
+
+export function resetDatabase(dataSource: DataSource) {
+  return dataSource.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
+}
