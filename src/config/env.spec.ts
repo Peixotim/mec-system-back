@@ -36,7 +36,11 @@ describe('loadEnv', () => {
       JWT_SECRET: 'development-only-jwt-secret-0123456789',
       ACCESS_CODE_KEY: Buffer.from('development-only-key-32-bytes!!!').toString('base64'),
     };
-    const source = { ...valid, NODE_ENV: 'production', [name]: development[name as keyof typeof development] };
+    const source = {
+      ...valid,
+      NODE_ENV: 'production',
+      [name]: development[name as keyof typeof development],
+    };
     expect(() => loadEnv(source)).toThrow(name);
   });
 });
