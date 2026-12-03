@@ -4,6 +4,8 @@ import cookieParser from 'cookie-parser';
 import type { NextFunction, Request, Response } from 'express';
 import { DomainError } from './common/errors/domainError.js';
 import { ErrorsFilter } from './common/errors/errors.filter.js';
+import type { Env } from './config/env.js';
+import { envToken } from './config/env.module.js';
 
 const defensiveHeaders = {
   'Cache-Control': 'no-store',
@@ -13,6 +15,7 @@ const defensiveHeaders = {
 };
 
 export function configureApp(app: NestExpressApplication) {
+  app.set('trust proxy', app.get<Env>(envToken).trustProxy);
   app.disable('x-powered-by');
   app.setGlobalPrefix('api');
   app.use((_request: Request, response: Response, next: NextFunction) => {
