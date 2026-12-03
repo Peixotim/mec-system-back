@@ -1,0 +1,112 @@
+import { randomUUID } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { EntityManager, Repository } from 'typeorm';
+import { z } from 'zod';
+import type { Role } from '../../common/domain/permissions.js';
+import { DomainError } from '../../common/errors/domainError.js';
+import { parse } from '../../common/validation/parse.js';
+import { Customer } from '../customers/customer.entity.js';
+import { customerSchema } from '../customers/customers.schemas.js';
+import { CustomersService } from '../customers/customers.service.js';
+import { Vehicle } from '../vehicles/vehicle.entity.js';
+import { vehicleSchema } from '../vehicles/vehicles.schemas.js';
+import { VehiclesService } from '../vehicles/vehicles.service.js';
+import { orderSchema, type OrderInput, type StatusChange } from './orders.schemas.js';
+import { orderDetail } from './orders.view.js';
+import { ServiceOrder } from './serviceOrder.entity.js';
+
+const existingVehicle = z.object({ vehicleId: z.guid('Veículo não encontrado.') });
+
+export const orderNotFound = () => new DomainError('Ordem de serviço não encontrada.', 404);
+
+const namesVehicle = (body: unknown) =>
+  typeof body === 'object' && body !== null && 'vehicleId' in body;
+
+async function lock(manager: EntityManager, id: string) {
+  const order = await manager.findOne(ServiceOrder, {
+    where: { id },
+    lock: { mode: 'pessimistic_write' },
+  });
+  if (!order) throw orderNotFound();
+  return order;
+}
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    @InjectRepository(ServiceOrder) private readonly orders: Repository<ServiceOrder>,
+    private readonly customers: CustomersService,
+    private readonly vehicles: VehiclesService,
+  ) {}
+
+  async detail(id: string, role: Role) {
+    const order = await this.orders.findOne({
+      where: { id },
+      relations: { vehicle: { customer: true }, entries: { photos: true }, items: true },
+      order: {
+        entries: { createdAt: 'ASC', photos: { createdAt: 'ASC' } },
+        items: { createdAt: 'ASC' },
+      },
+    });
+    if (!order) throw orderNotFound();
+    return orderDetail(order, role);
+  }
+
+  // The body is either a vehicle already registered, or the whole intake form.
+  open(body: unknown) {
+    const order = parse(orderSchema, body);
+    if (namesVehicle(body)) {
+      const { vehicleId } = parse(existingVehicle, body);
+      return this.orders.manager.transaction(async (manager) => {
+        if (!(await manager.existsBy(Vehicle, { id: vehicleId }))) {
+          throw new DomainError('Veículo não encontrado.', 404);
+        }
+        return this.insert(manager, vehicleId, order);
+      });
+    }
+    const customer = parse(customerSchema, body);
+    const vehicle = parse(vehicleSchema, body);
+    return this.orders.manager.transaction(async (manager) => {
+      const owner =
+        (await manager.findOneBy(Customer, { phone: customer.phone })) ??
+        (await this.customers.insert(manager, customer));
+      const { id } = await this.vehicles.insert(manager, { ...vehicle, customerId: owner.id });
+      return this.insert(manager, id, order);
+    });
+  }
+
+  setStatus(id: string, { from, to }: StatusChange) {
+    return this.orders.manager.transaction(async (manager) => {
+      const order = await lock(manager, id);
+      if (order.status === to) return;
+      if (order.status !== from) {
+        throw new DomainError('A ordem mudou em outra tela. Recarregue a página.', 409);
+      }
+      const finishedAt = to === 'finished' ? new Date() : null;
+      await manager.update(ServiceOrder, id, { status: to, finishedAt });
+    });
+  }
+
+  // Every change inside an order goes through here, so a finished one stays untouched.
+  edit<T>(id: string, work: (manager: EntityManager, order: ServiceOrder) => Promise<T>) {
+    return this.orders.manager.transaction(async (manager) => {
+      const order = await lock(manager, id);
+      if (order.status === 'finished') {
+        throw new DomainError('Ordem concluída. Reabra para alterar.', 409);
+      }
+      return work(manager, order);
+    });
+  }
+
+  private async insert(manager: EntityManager, vehicleId: string, input: OrderInput) {
+    const { id } = await manager.save(ServiceOrder, {
+      ...input,
+      vehicleId,
+      token: randomUUID(),
+      status: 'open' as const,
+      finishedAt: null,
+    });
+    return { id };
+  }
+}
