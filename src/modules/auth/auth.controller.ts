@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Ip, Post, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { Authenticated, CurrentAuth, Public } from '../../common/access/access.decorators.js';
 import { DomainError } from '../../common/errors/domainError.js';
 import {
   customerLoginSchema,
@@ -8,7 +9,7 @@ import {
   type StaffLogin,
 } from './auth.schemas.js';
 import { AuthService, describeIdentity } from './auth.service.js';
-import type { AuthenticatedRequest, Identity, IssuedTokens } from './auth.types.js';
+import type { Auth, AuthenticatedRequest, Identity, IssuedTokens } from './auth.types.js';
 import { clearAuthCookies, refreshCookie, setAuthCookies } from './cookies.js';
 import { expiredSession, SessionService } from './session.service.js';
 
@@ -23,6 +24,7 @@ export class AuthController {
   ) {}
 
   @Post('staff/login')
+  @Public()
   @HttpCode(200)
   async staffLogin(
     @Body({ schema: staffLoginSchema }) input: StaffLogin,
@@ -33,6 +35,7 @@ export class AuthController {
   }
 
   @Post('customer/login')
+  @Public()
   @HttpCode(200)
   async customerLogin(
     @Body({ schema: customerLoginSchema }) input: CustomerLogin,
@@ -43,6 +46,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @Public()
   @HttpCode(200)
   async refresh(
     @Req() request: AuthenticatedRequest,
@@ -60,6 +64,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @Public()
   @HttpCode(204)
   async logout(
     @Req() request: AuthenticatedRequest,
@@ -72,9 +77,9 @@ export class AuthController {
   }
 
   @Get('me')
-  me(@Req() request: AuthenticatedRequest) {
-    if (!request.auth) throw new DomainError('Entre para continuar.', 401);
-    return describeIdentity(request.auth);
+  @Authenticated()
+  me(@CurrentAuth() auth: Auth) {
+    return describeIdentity(auth);
   }
 
   private open(response: Response, session: { identity: Identity; tokens: IssuedTokens }) {
