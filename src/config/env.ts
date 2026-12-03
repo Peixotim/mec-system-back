@@ -18,6 +18,7 @@ const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(3333),
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     JWT_SECRET: z.string().min(32),
     ACCESS_CODE_KEY: z
@@ -53,6 +54,7 @@ export function loadEnv(source: NodeJS.ProcessEnv) {
   return {
     nodeEnv: value.NODE_ENV,
     port: value.PORT,
+    trustProxy: value.TRUST_PROXY,
     databaseUrl: value.DATABASE_URL,
     jwtSecret: value.JWT_SECRET,
     accessCodeKey: value.ACCESS_CODE_KEY,
