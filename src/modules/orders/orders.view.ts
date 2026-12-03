@@ -1,0 +1,52 @@
+import { can, type Role } from '../../common/domain/permissions.js';
+import type { QuoteItem } from '../quotes/quoteItem.entity.js';
+import { vehicleIdentity } from '../vehicles/vehicles.view.js';
+import { orderTotals } from './orderTotals.js';
+import type { ServiceOrder } from './serviceOrder.entity.js';
+
+// Needs the entries, the items, the vehicle and its owner loaded.
+export const orderSummary = (order: ServiceOrder) => ({
+  id: order.id,
+  number: order.number,
+  status: order.status,
+  complaint: order.complaint,
+  createdAt: order.createdAt,
+  finishedAt: order.finishedAt,
+  entryCount: order.entries.length,
+  totalCents: orderTotals(order.items).priceCents,
+  vehicle: vehicleIdentity(order.vehicle),
+  owner: { id: order.vehicle.customer.id, name: order.vehicle.customer.name },
+});
+
+export type OrderSummary = ReturnType<typeof orderSummary>;
+
+// Cost keys are only added for who may see them, never sent empty.
+function itemView(item: QuoteItem, seesCost: boolean) {
+  const { id, description, kind, quantity, unitPriceCents, unitCostCents } = item;
+  const priced = { id, description, kind, quantity, unitPriceCents };
+  return seesCost ? { ...priced, unitCostCents } : priced;
+}
+
+// Needs the photos of the entries loaded too.
+export function orderDetail(order: ServiceOrder, role: Role) {
+  const seesCost = can(role, 'cost.view');
+  const totals = orderTotals(order.items);
+  return {
+    ...orderSummary(order),
+    mileageKm: order.mileageKm,
+    token: order.token,
+    entries: order.entries.map((entry) => ({
+      id: entry.id,
+      title: entry.title,
+      description: entry.description,
+      createdAt: entry.createdAt,
+      photos: entry.photos.map(({ id, kind }) => ({
+        id,
+        kind,
+        url: `/api/orders/${order.id}/photos/${id}`,
+      })),
+    })),
+    items: order.items.map((item) => itemView(item, seesCost)),
+    totals: seesCost ? totals : { priceCents: totals.priceCents },
+  };
+}
