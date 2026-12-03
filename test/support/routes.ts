@@ -18,4 +18,8 @@ export const expectedRoutes = [
   'GET /api/vehicles/:id staff',
   'POST /api/vehicles customers.write',
   'PATCH /api/vehicles/:id customers.write',
+  'GET /api/orders staff',
+  'GET /api/orders/:id staff',
+  'POST /api/orders order.open',
+  'PATCH /api/orders/:id/status status.change',
 ].sort();
