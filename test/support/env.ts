@@ -15,4 +15,8 @@ Object.assign(process.env, {
   S3_BUCKET: 'workshop',
   S3_ACCESS_KEY: 'GK000000000000000000000000',
   S3_SECRET_KEY: '0'.repeat(64),
+  // Keeps the owner of a local .env file out of the tests.
+  OWNER_NAME: '',
+  OWNER_USERNAME: '',
+  OWNER_PASSWORD: '',
 });
