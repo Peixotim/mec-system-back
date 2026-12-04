@@ -15,9 +15,10 @@ import { verifyPassword } from './password.js';
 import { SessionService } from './session.service.js';
 
 const triesPerAccount = 5;
-// Generous, because every visitor may arrive through the same proxy address.
+// Generous, because the whole shop usually shares one connection. Only failures stay counted.
 const triesPerAddress = 100;
 
+const addressKey = (address: string) => `ip:${address}`;
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
 export function describeIdentity(identity: Identity) {
@@ -46,7 +47,7 @@ export class AuthService {
     });
     const matches = await verifyPassword(member?.passwordHash, password);
     if (!member || !matches) throw new DomainError('Usuário ou senha não conferem.', 401);
-    await this.attempts.clear(key);
+    await this.forgive(key, address);
     const { id, name, role } = member;
     return {
       identity: { kind: 'staff', staff: { id, name, username, role } } as const,
@@ -67,15 +68,20 @@ export class AuthService {
     const expected = customer ? this.cipher.decrypt(customer.accessCodeCipher) : '';
     const matches = timingSafeEqual(digest(expected), digest(accessCode));
     if (!customer || !matches) throw new DomainError('Celular ou código não conferem.', 401);
-    await this.attempts.clear(key);
+    await this.forgive(key, address);
     return {
       identity: { kind: 'customer', customer: { id: customer.id, name: customer.name } } as const,
       tokens: await this.sessions.start({ customerId: customer.id }),
     };
   }
 
+  private async forgive(key: string, address: string) {
+    await this.attempts.clear(key);
+    await this.attempts.refund(addressKey(address));
+  }
+
   private async count(key: string, address: string) {
-    await this.attempts.register(`ip:${address}`, triesPerAddress);
+    await this.attempts.register(addressKey(address), triesPerAddress);
     await this.attempts.register(key, triesPerAccount);
   }
 }
