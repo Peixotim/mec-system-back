@@ -22,4 +22,8 @@ export const expectedRoutes = [
   'GET /api/orders/:id staff',
   'POST /api/orders order.open',
   'PATCH /api/orders/:id/status status.change',
+  'POST /api/orders/:id/entries service.write',
+  'DELETE /api/orders/:id/entries/:entryId service.write',
+  'POST /api/orders/:id/items quote.write',
+  'DELETE /api/orders/:id/items/:itemId quote.write',
 ].sort();
