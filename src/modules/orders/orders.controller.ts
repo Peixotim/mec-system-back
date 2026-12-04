@@ -1,3 +1,7 @@
+import { ApiOperation } from '@nestjs/swagger';
+import { ApiZodBody } from '../../docs/apiBody.js';
+import { customerSchema } from '../customers/customers.schemas.js';
+import { vehicleSchema } from '../vehicles/vehicles.schemas.js';
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   CurrentStaff,
@@ -8,7 +12,9 @@ import { IdPipe } from '../../common/validation/id.pipe.js';
 import type { StaffProfile } from '../auth/auth.types.js';
 import { OrderSummariesService } from './orderSummaries.service.js';
 import {
+  existingVehicleSchema,
   orderQuerySchema,
+  orderSchema,
   statusChangeSchema,
   type OrderQuery,
   type StatusChange,
@@ -23,22 +29,30 @@ export class OrdersController {
     private readonly summaries: OrderSummariesService,
   ) {}
 
+  @ApiOperation({ summary: 'Listar ordens de serviço' })
   @Get()
   list(@Query({ schema: orderQuerySchema }) query: OrderQuery) {
     return this.summaries.list(query);
   }
 
+  @ApiOperation({ summary: 'Ver uma ordem de serviço' })
   @Get(':id')
   detail(@Param('id', IdPipe) id: string, @CurrentStaff() staff: StaffProfile) {
     return this.orders.detail(id, staff.role);
   }
 
+  @ApiOperation({ summary: 'Abrir uma ordem de serviço' })
   @Post()
   @RequirePermission('order.open')
+  @ApiZodBody(
+    orderSchema.extend(existingVehicleSchema.shape),
+    orderSchema.extend(customerSchema.shape).extend(vehicleSchema.shape),
+  )
   open(@Body() body: unknown) {
     return this.orders.open(body);
   }
 
+  @ApiOperation({ summary: 'Mudar a etapa da ordem' })
   @Patch(':id/status')
   @RequirePermission('status.change')
   @HttpCode(204)
