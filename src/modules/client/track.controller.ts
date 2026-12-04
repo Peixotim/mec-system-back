@@ -1,13 +1,20 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { Public } from '../../common/access/access.decorators.js';
+import { IdPipe } from '../../common/validation/id.pipe.js';
+import { PhotosService } from '../photos/photos.service.js';
+import { sendPhoto } from '../photos/sendPhoto.js';
 import { ClientService } from './client.service.js';
-import { toClientOrder } from './clientView.js';
+import { findPhoto, toClientOrder } from './clientView.js';
 
 // The unguessable token in the address is the credential here.
 @Controller('track')
 @Public()
 export class TrackController {
-  constructor(private readonly client: ClientService) {}
+  constructor(
+    private readonly client: ClientService,
+    private readonly photos: PhotosService,
+  ) {}
 
   @Get(':token')
   async order(@Param('token') token: string) {
@@ -17,5 +24,15 @@ export class TrackController {
       order.vehicle,
       (photoId) => `/api/track/${token}/photos/${photoId}`,
     );
+  }
+
+  @Get(':token/photos/:photoId')
+  async photo(
+    @Param('token') token: string,
+    @Param('photoId', IdPipe) photoId: string,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const order = await this.client.trackedOrder(token);
+    return sendPhoto(response, await this.photos.file(findPhoto(order, photoId)));
   }
 }
