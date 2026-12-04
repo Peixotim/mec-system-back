@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -25,8 +24,7 @@ export class PhotosService {
     if (!bytes) throw new DomainError('Escolha uma foto.');
     const extension = sniffImage(bytes);
     if (!extension) throw new DomainError('Envie uma foto em JPG, PNG ou WebP.');
-    const fileKey = `${randomUUID()}.${extension}`;
-    await this.upload(fileKey, bytes, imageTypes[extension]);
+    const fileKey = await this.storage.keep(bytes, extension);
     try {
       return await this.orders.edit(orderId, async (manager) => {
         await this.entries.find(manager, orderId, entryId);
@@ -56,21 +54,11 @@ export class PhotosService {
   }
 
   // The caller has already checked who may see the photo.
-  async file(photo: Photo | undefined) {
+  async file(photo: { fileKey: string } | undefined) {
     if (!photo) throw photoNotFound();
     const bytes = await this.storage.get(photo.fileKey);
     if (!bytes) throw photoNotFound();
     const extension = photo.fileKey.slice(photo.fileKey.lastIndexOf('.') + 1) as ImageExtension;
     return { bytes, contentType: imageTypes[extension] };
-  }
-
-  private async upload(key: string, bytes: Buffer, contentType: string) {
-    try {
-      await this.storage.put(key, bytes, contentType);
-    } catch (error) {
-      throw new DomainError('Não foi possível guardar a foto. Tente de novo.', 502, {
-        cause: error,
-      });
-    }
   }
 }
