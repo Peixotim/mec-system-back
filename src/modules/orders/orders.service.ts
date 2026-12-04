@@ -11,6 +11,7 @@ import { CustomersService } from '../customers/customers.service.js';
 import { Vehicle } from '../vehicles/vehicle.entity.js';
 import { vehicleSchema } from '../vehicles/vehicles.schemas.js';
 import { VehiclesService } from '../vehicles/vehicles.service.js';
+import { inspectionProgress } from './inspectionProgress.js';
 import {
   existingVehicleSchema,
   orderSchema,
@@ -52,7 +53,8 @@ export class OrdersService {
       },
     });
     if (!order) throw orderNotFound();
-    return orderDetail(order, role);
+    const inspections = await inspectionProgress(this.orders.manager, [id]);
+    return orderDetail(order, role, inspections.get(id));
   }
 
   // The body is either a vehicle already registered, or the whole intake form.
