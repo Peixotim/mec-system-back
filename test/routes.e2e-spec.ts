@@ -76,7 +76,7 @@ describe('routes', () => {
       for (const actor of actors) {
         const owner = owners.get(actor);
         const cookies = owner ? [`accessToken=${(await sessions.start(owner)).accessToken}`] : [];
-        const method = verb.toLowerCase() as 'get' | 'post' | 'patch' | 'delete';
+        const method = verb.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
         const response = await createClient(test.app, cookies)[method](url);
         const refused = refusals.includes((response.body as { error?: string }).error ?? '');
         if (refused === allowed(actor, access) || response.status >= 500) {
