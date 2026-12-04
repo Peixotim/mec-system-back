@@ -5,7 +5,9 @@ import { CryptoModule } from './common/crypto/crypto.module.js';
 import { EnvModule } from './config/env.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { ClientModule } from './modules/client/client.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { QuotesModule } from './modules/quotes/quotes.module.js';
@@ -24,6 +26,8 @@ import { VehiclesModule } from './modules/vehicles/vehicles.module.js';
     VehiclesModule,
     OrdersModule,
     QuotesModule,
+    DashboardModule,
+    ClientModule,
     HealthModule,
   ],
 })
