@@ -38,7 +38,8 @@ O código só usa o protocolo S3. Trocar de fornecedor é trocar as variáveis `
 | `JWT_SECRET` | `openssl rand -base64 48` |
 | `ACCESS_CODE_KEY` | `openssl rand -base64 32` |
 | `APP_ORIGINS` | Endereço do site, só esquema e domínio, sem barra no fim. Vários separados por vírgula |
-| `TRUST_PROXY` | Quantidade de proxies na frente da API. Só o do Coolify: `1` |
+| `TRUST_PROXY` | Quantidade de proxies na frente da API. O do Coolify: `1` |
+| `PROXY_SECRET` | `openssl rand -base64 48`. O mesmo valor vai no site. Veja abaixo |
 | `S3_ENDPOINT` | Endpoint interno do Garage |
 | `S3_REGION` | Região do Garage |
 | `S3_BUCKET` | Nome do bucket |
@@ -52,14 +53,25 @@ Marque os segredos como secretos no painel.
 
 Trocar `JWT_SECRET` apenas obriga a renovar as sessões.
 
-### TRUST_PROXY
+### Endereço do visitante
 
-A API limita tentativas de login por endereço (100 a cada 15 minutos) e por conta (5).
+A API limita tentativas de login erradas por conta (5 a cada 15 minutos) e por endereço (100 a cada 15 minutos).
+
+`TRUST_PROXY` conta os proxies na frente da API:
 
 - Número menor que o real: todos os visitantes parecem o mesmo endereço e dividem o limite.
 - Número maior que o real: o visitante pode forjar o endereço e escapar do limite.
 
-Se o site repassar `/api` por outro serviço (por exemplo um rewrite da Vercel), há mais um proxy no caminho. O proxy do Coolify precisa confiar nos endereços dele para repassar o IP do visitante (**confirme no painel**). Sem isso, o limite por endereço passa a ser compartilhado.
+Com o site repassando `/api` (por exemplo na Vercel), todo pedido chega pelo servidor do site. `TRUST_PROXY` continua `1`, e o site precisa dizer quem é o visitante, enviando em cada pedido repassado:
+
+| Cabeçalho | Valor |
+|---|---|
+| `x-proxy-secret` | o `PROXY_SECRET` |
+| `x-visitor-ip` | o endereço IP do visitante |
+
+O segredo fica só no servidor do site, nunca no navegador. Um rewrite simples não acrescenta cabeçalhos com segredo: use o proxy (middleware) do Next.js.
+
+> **Sem esses cabeçalhos o limite por endereço é de todos juntos:** 100 senhas erradas, de qualquer pessoa, bloqueiam todos os logins por 15 minutos. Não publique o site ligado na API sem configurar isso.
 
 ### Site e API no mesmo endereço
 
