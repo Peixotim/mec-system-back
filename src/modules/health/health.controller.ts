@@ -1,3 +1,4 @@
+import { ApiOperation } from '@nestjs/swagger';
 import { Controller, Get } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { Public } from '../../common/access/access.decorators.js';
@@ -8,6 +9,7 @@ import { DomainError } from '../../common/errors/domainError.js';
 export class HealthController {
   constructor(private readonly dataSource: DataSource) {}
 
+  @ApiOperation({ summary: 'Conferir se a API e o banco respondem' })
   @Get()
   async check() {
     try {
