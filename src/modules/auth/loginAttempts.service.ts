@@ -25,6 +25,14 @@ export class LoginAttemptsService {
     if (row.count > limit) throw new DomainError('Muitas tentativas. Aguarde 15 minutos.', 429);
   }
 
+  // Gives back the try of someone who turned out to be right.
+  async refund(key: string) {
+    await this.dataSource.query(
+      `UPDATE login_attempts SET "count" = greatest("count" - 1, 0) WHERE "key" = $1`,
+      [key],
+    );
+  }
+
   async clear(key: string) {
     await this.dataSource.query(
       `DELETE FROM login_attempts WHERE "key" = $1 OR "windowStartedAt" < ${windowSql}`,
