@@ -31,6 +31,15 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...valid, JWT_SECRET: 'leaked-value' })).not.toThrow(/leaked-value/);
   });
 
+  it('documents the API outside production only, unless told otherwise', () => {
+    expect(loadEnv(valid).swaggerEnabled).toBe(true);
+    expect(loadEnv({ ...valid, NODE_ENV: 'production' }).swaggerEnabled).toBe(false);
+    expect(
+      loadEnv({ ...valid, NODE_ENV: 'production', SWAGGER_ENABLED: 'true' }).swaggerEnabled,
+    ).toBe(true);
+    expect(loadEnv({ ...valid, SWAGGER_ENABLED: 'false' }).swaggerEnabled).toBe(false);
+  });
+
   it.each(['JWT_SECRET', 'ACCESS_CODE_KEY'])('refuses the development %s in production', (name) => {
     const development = {
       JWT_SECRET: 'development-only-jwt-secret-0123456789',
