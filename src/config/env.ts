@@ -26,6 +26,7 @@ const schema = z
       .transform((value) => Buffer.from(value, 'base64'))
       .refine((key) => key.length === 32, 'must be 32 bytes in base64'),
     APP_ORIGINS: origins,
+    PROXY_SECRET: z.string().min(32).optional(),
     SWAGGER_ENABLED: z.enum(['true', 'false']).optional(),
     S3_ENDPOINT: z.url({ protocol: /^https?$/ }),
     S3_REGION: z.string().min(1).default('garage'),
@@ -60,6 +61,7 @@ export function loadEnv(source: NodeJS.ProcessEnv) {
     jwtSecret: value.JWT_SECRET,
     accessCodeKey: value.ACCESS_CODE_KEY,
     appOrigins: value.APP_ORIGINS,
+    proxySecret: value.PROXY_SECRET,
     swaggerEnabled: value.SWAGGER_ENABLED
       ? value.SWAGGER_ENABLED === 'true'
       : value.NODE_ENV !== 'production',
