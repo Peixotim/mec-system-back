@@ -7,6 +7,8 @@ import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
 import type { Role } from '../../src/common/domain/permissions.js';
 import type { Customer } from '../../src/modules/customers/customer.entity.js';
+import { Storage } from '../../src/storage/storage.js';
+import { MemoryStorage } from '../../src/storage/memory.storage.js';
 import { createStaff, testAccessCode, testPassword } from './factories.js';
 
 export const origin = 'http://localhost:3000';
@@ -52,13 +54,15 @@ export function signInCustomer(app: NestExpressApplication, customer: Customer) 
 }
 
 export async function createTestApp() {
-  const module = await Test.createTestingModule({
-    imports: [AppModule, DiscoveryModule],
-  }).compile();
+  const storage = new MemoryStorage();
+  const module = await Test.createTestingModule({ imports: [AppModule, DiscoveryModule] })
+    .overrideProvider(Storage)
+    .useValue(storage)
+    .compile();
   const app = module.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app);
   await app.init();
-  return { app, dataSource: app.get(DataSource), close: () => app.close() };
+  return { app, storage, dataSource: app.get(DataSource), close: () => app.close() };
 }
 
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
