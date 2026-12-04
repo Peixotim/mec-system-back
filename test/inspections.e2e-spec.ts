@@ -91,6 +91,23 @@ describe('vehicle inspection', () => {
     expect((await read(client, url)).delivery).toBeNull();
   });
 
+  it('tells where each inspection stands in the order list and detail', async () => {
+    const { order, url } = await openOrder();
+    const client = await signInStaff(test.app, 'finance');
+    const writer = await signInStaff(test.app, 'owner');
+    const progress = async () => {
+      const list = await client.get('/api/orders').expect(200);
+      const detail = await client.get(`/api/orders/${order.id}`).expect(200);
+      const [summary] = list.body as { inspection: unknown }[];
+      expect((detail.body as { inspection: unknown }).inspection).toEqual(summary.inspection);
+      return summary.inspection;
+    };
+    expect(await progress()).toBeNull();
+    await writer.put(url).send(checklist).expect(200);
+    await writer.post(`${url}/damages`).send(damage).expect(201);
+    expect(await progress()).toEqual({ accepted: false, delivered: false, damages: 1, photos: 0 });
+  });
+
   it('refuses a checklist without the mileage', async () => {
     const { url } = await openOrder();
     const client = await signInStaff(test.app, 'owner');
