@@ -1,6 +1,12 @@
 import { customerLoginSchema, staffLoginSchema } from '../modules/auth/auth.schemas.js';
 import { customerSchema, customerUpdateSchema } from '../modules/customers/customers.schemas.js';
 import { entrySchema, orderSchema, statusChangeSchema } from '../modules/orders/orders.schemas.js';
+import {
+  acceptSchema,
+  checklistSchema,
+  damageSchema,
+  deliverySchema,
+} from '../modules/inspections/inspections.schemas.js';
 import { itemSchema } from '../modules/quotes/quotes.schemas.js';
 import { staffSchema } from '../modules/staff/staff.schemas.js';
 import { newVehicleSchema, vehicleSchema } from '../modules/vehicles/vehicles.schemas.js';
@@ -18,6 +24,11 @@ describe('swagger examples', () => {
     'VehiclesController.update': [vehicleSchema],
     'OrdersController.open': [orderSchema, customerSchema, vehicleSchema],
     'OrdersController.setStatus': [statusChangeSchema],
+    'InspectionsController.save': [checklistSchema],
+    'InspectionsController.addDamage': [damageSchema],
+    'InspectionsController.saveDelivery': [deliverySchema],
+    'MyInspectionController.confirm': [acceptSchema],
+    'TrackInspectionController.confirm': [acceptSchema],
     'EntriesController.add': [entrySchema],
     'QuotesController.add': [itemSchema],
   };
