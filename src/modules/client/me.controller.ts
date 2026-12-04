@@ -1,14 +1,20 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { CurrentCustomer, CustomerOnly } from '../../common/access/access.decorators.js';
 import { IdPipe } from '../../common/validation/id.pipe.js';
 import type { CustomerProfile } from '../auth/auth.types.js';
+import { PhotosService } from '../photos/photos.service.js';
+import { sendPhoto } from '../photos/sendPhoto.js';
 import { ClientService } from './client.service.js';
-import { toClientOrder } from './clientView.js';
+import { findPhoto, toClientOrder } from './clientView.js';
 
 @Controller('me/orders')
 @CustomerOnly()
 export class MeController {
-  constructor(private readonly client: ClientService) {}
+  constructor(
+    private readonly client: ClientService,
+    private readonly photos: PhotosService,
+  ) {}
 
   @Get()
   overview(@CurrentCustomer() customer: CustomerProfile) {
@@ -23,5 +29,16 @@ export class MeController {
       order.vehicle,
       (photoId) => `/api/me/orders/${id}/photos/${photoId}`,
     );
+  }
+
+  @Get(':id/photos/:photoId')
+  async photo(
+    @Param('id', IdPipe) id: string,
+    @Param('photoId', IdPipe) photoId: string,
+    @CurrentCustomer() customer: CustomerProfile,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const order = await this.client.ownedOrder(customer.id, id);
+    return sendPhoto(response, await this.photos.file(findPhoto(order, photoId)));
   }
 }
