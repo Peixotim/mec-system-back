@@ -1,11 +1,13 @@
 import { can, type Role } from '../../common/domain/permissions.js';
 import type { QuoteItem } from '../quotes/quoteItem.entity.js';
 import { vehicleIdentity } from '../vehicles/vehicles.view.js';
+import type { InspectionProgress } from './inspectionProgress.js';
 import { orderTotals } from './orderTotals.js';
 import type { ServiceOrder } from './serviceOrder.entity.js';
 
 // Needs the entries, the items, the vehicle and its owner loaded.
-export const orderSummary = (order: ServiceOrder) => ({
+export const orderSummary = (order: ServiceOrder, inspection?: InspectionProgress) => ({
+  inspection: inspection ?? null,
   id: order.id,
   number: order.number,
   status: order.status,
@@ -28,11 +30,11 @@ function itemView(item: QuoteItem, seesCost: boolean) {
 }
 
 // Needs the photos of the entries loaded too.
-export function orderDetail(order: ServiceOrder, role: Role) {
+export function orderDetail(order: ServiceOrder, role: Role, inspection?: InspectionProgress) {
   const seesCost = can(role, 'cost.view');
   const totals = orderTotals(order.items);
   return {
-    ...orderSummary(order),
+    ...orderSummary(order, inspection),
     mileageKm: order.mileageKm,
     token: order.token,
     entries: order.entries.map((entry) => ({
