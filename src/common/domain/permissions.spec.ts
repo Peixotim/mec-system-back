@@ -4,6 +4,7 @@ const matrix: Record<Permission, string[]> = {
   'service.write': ['owner', 'mechanic'],
   'status.change': ['owner', 'mechanic', 'attendant'],
   'order.open': ['owner', 'mechanic', 'attendant'],
+  'inspection.write': ['owner', 'mechanic', 'attendant'],
   'customers.write': ['owner', 'attendant'],
   'quote.write': ['owner', 'attendant', 'finance'],
   'cost.view': ['owner', 'finance'],
@@ -16,5 +17,10 @@ it.each(Object.entries(matrix))('grants %s exactly to the agreed roles', (permis
 });
 
 it('lists the permissions of a role', () => {
-  expect(permissionsOf('mechanic')).toEqual(['service.write', 'status.change', 'order.open']);
+  expect(permissionsOf('mechanic')).toEqual([
+    'service.write',
+    'status.change',
+    'order.open',
+    'inspection.write',
+  ]);
 });
