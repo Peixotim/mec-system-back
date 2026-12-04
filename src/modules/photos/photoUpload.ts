@@ -10,28 +10,37 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 
-export const photoField = 'photo';
+type UploadRules = { field: string; fields: number; maxBytes: number; tooLarge: string };
 
-const maxPhotoBytes = 5 * 1024 * 1024;
-
-@Catch(PayloadTooLargeException)
-class PhotoTooLargeFilter implements ExceptionFilter {
-  catch(_: PayloadTooLargeException, host: ArgumentsHost) {
-    host
-      .switchToHttp()
-      .getResponse<Response>()
-      .status(413)
-      .json({ error: 'A foto passa de 5 MB.' });
+function tooLargeFilter(message: string) {
+  @Catch(PayloadTooLargeException)
+  class TooLargeFilter implements ExceptionFilter {
+    catch(_: PayloadTooLargeException, host: ArgumentsHost) {
+      host.switchToHttp().getResponse<Response>().status(413).json({ error: message });
+    }
   }
+  return TooLargeFilter;
 }
 
-// One file and the kind, held in memory, and nothing else.
-export const PhotoUpload = () =>
+// One file and a few short fields, held in memory, and nothing else.
+const upload = ({ field, fields, maxBytes, tooLarge }: UploadRules) =>
   applyDecorators(
     UseInterceptors(
-      FileInterceptor(photoField, {
-        limits: { fileSize: maxPhotoBytes, files: 1, fields: 1, fieldSize: 100, parts: 2 },
+      FileInterceptor(field, {
+        limits: { fileSize: maxBytes, files: 1, fields, fieldSize: 200, parts: fields + 1 },
       }),
     ),
-    UseFilters(PhotoTooLargeFilter),
+    UseFilters(tooLargeFilter(tooLarge)),
   );
+
+const photo = { field: 'photo', maxBytes: 5 * 1024 * 1024, tooLarge: 'A foto passa de 5 MB.' };
+
+export const PhotoUpload = (fields = 1) => upload({ ...photo, fields });
+
+export const SignatureUpload = () =>
+  upload({
+    field: 'signature',
+    fields: 2,
+    maxBytes: 500 * 1024,
+    tooLarge: 'A assinatura ficou grande demais. Assine de novo.',
+  });
