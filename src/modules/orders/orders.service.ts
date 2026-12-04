@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
-import { z } from 'zod';
 import type { Role } from '../../common/domain/permissions.js';
 import { DomainError } from '../../common/errors/domainError.js';
 import { parse } from '../../common/validation/parse.js';
@@ -12,11 +11,14 @@ import { CustomersService } from '../customers/customers.service.js';
 import { Vehicle } from '../vehicles/vehicle.entity.js';
 import { vehicleSchema } from '../vehicles/vehicles.schemas.js';
 import { VehiclesService } from '../vehicles/vehicles.service.js';
-import { orderSchema, type OrderInput, type StatusChange } from './orders.schemas.js';
+import {
+  existingVehicleSchema,
+  orderSchema,
+  type OrderInput,
+  type StatusChange,
+} from './orders.schemas.js';
 import { orderDetail } from './orders.view.js';
 import { ServiceOrder } from './serviceOrder.entity.js';
-
-const existingVehicle = z.object({ vehicleId: z.guid('Veículo não encontrado.') });
 
 export const orderNotFound = () => new DomainError('Ordem de serviço não encontrada.', 404);
 
@@ -57,7 +59,7 @@ export class OrdersService {
   open(body: unknown) {
     const order = parse(orderSchema, body);
     if (namesVehicle(body)) {
-      const { vehicleId } = parse(existingVehicle, body);
+      const { vehicleId } = parse(existingVehicleSchema, body);
       return this.orders.manager.transaction(async (manager) => {
         if (!(await manager.existsBy(Vehicle, { id: vehicleId }))) {
           throw new DomainError('Veículo não encontrado.', 404);
