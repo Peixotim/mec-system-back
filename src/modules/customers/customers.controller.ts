@@ -1,3 +1,4 @@
+import { ApiOperation } from '@nestjs/swagger';
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   CurrentStaff,
@@ -21,16 +22,19 @@ import { CustomersService } from './customers.service.js';
 export class CustomersController {
   constructor(private readonly customers: CustomersService) {}
 
+  @ApiOperation({ summary: 'Listar clientes' })
   @Get()
   list(@Query({ schema: customerQuerySchema }) { search }: CustomerQuery) {
     return this.customers.list(search);
   }
 
+  @ApiOperation({ summary: 'Ver um cliente' })
   @Get(':id')
   detail(@Param('id', IdPipe) id: string, @CurrentStaff() staff: StaffProfile) {
     return this.customers.detail(id, staff.role);
   }
 
+  @ApiOperation({ summary: 'Cadastrar cliente' })
   @Post()
   @RequirePermission('customers.write')
   create(
@@ -40,6 +44,7 @@ export class CustomersController {
     return this.customers.create(input, staff.role);
   }
 
+  @ApiOperation({ summary: 'Alterar cliente' })
   @Patch(':id')
   @RequirePermission('customers.write')
   update(
