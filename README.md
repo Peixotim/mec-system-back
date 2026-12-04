@@ -60,6 +60,10 @@ Todas começam com `/api`. Erros respondem `{ "error": "mensagem" }`.
 | `POST orders/:id/entries`, `DELETE orders/:id/entries/:entryId` | `service.write` |
 | `POST orders/:id/entries/:entryId/photos`, `DELETE .../photos/:photoId` | `service.write` |
 | `POST orders/:id/items`, `DELETE orders/:id/items/:itemId` | `quote.write` |
+| `GET orders/:id/inspection` (e fotos e assinaturas) | equipe |
+| `PUT orders/:id/inspection`, avarias, fotos, assinaturas e entrega | `inspection.write` |
+| `GET me/orders/:id/inspection`, `POST .../confirm` | cliente, só o que é dele |
+| `GET track/:token/inspection`, `POST .../confirm` | quem tem o link |
 | `GET dashboard` | equipe; faturamento com `revenue.view`, custo com `cost.view` |
 | `GET me/orders`, `GET me/orders/:id`, `GET me/orders/:id/photos/:photoId` | cliente, só o que é dele |
 | `GET track/:token`, `GET track/:token/photos/:photoId` | quem tem o link |
@@ -71,6 +75,7 @@ Todas começam com `/api`. Erros respondem `{ "error": "mensagem" }`.
 | `service.write` | sim | sim | | |
 | `status.change` | sim | sim | sim | |
 | `order.open` | sim | sim | sim | |
+| `inspection.write` | sim | sim | sim | |
 | `customers.write` | sim | | sim | |
 | `quote.write` | sim | | sim | sim |
 | `cost.view` | sim | | | sim |
