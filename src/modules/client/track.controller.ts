@@ -1,3 +1,4 @@
+import { ApiOperation } from '@nestjs/swagger';
 import { Controller, Get, Param, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { Public } from '../../common/access/access.decorators.js';
@@ -16,6 +17,7 @@ export class TrackController {
     private readonly photos: PhotosService,
   ) {}
 
+  @ApiOperation({ summary: 'Acompanhar uma ordem pelo link' })
   @Get(':token')
   async order(@Param('token') token: string) {
     const order = await this.client.trackedOrder(token);
@@ -26,6 +28,7 @@ export class TrackController {
     );
   }
 
+  @ApiOperation({ summary: 'Ver uma foto pelo link de acompanhamento' })
   @Get(':token/photos/:photoId')
   async photo(
     @Param('token') token: string,
