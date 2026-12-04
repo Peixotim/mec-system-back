@@ -30,4 +30,9 @@ export const expectedRoutes = [
   'GET /api/me/orders customer',
   'GET /api/me/orders/:id customer',
   'GET /api/track/:token public',
+  'POST /api/orders/:id/entries/:entryId/photos service.write',
+  'DELETE /api/orders/:id/entries/:entryId/photos/:photoId service.write',
+  'GET /api/orders/:id/photos/:photoId staff',
+  'GET /api/me/orders/:id/photos/:photoId customer',
+  'GET /api/track/:token/photos/:photoId public',
 ].sort();
