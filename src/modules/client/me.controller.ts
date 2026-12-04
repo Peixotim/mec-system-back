@@ -1,3 +1,4 @@
+import { ApiOperation } from '@nestjs/swagger';
 import { Controller, Get, Param, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentCustomer, CustomerOnly } from '../../common/access/access.decorators.js';
@@ -16,11 +17,13 @@ export class MeController {
     private readonly photos: PhotosService,
   ) {}
 
+  @ApiOperation({ summary: 'Ver os próprios carros e ordens' })
   @Get()
   overview(@CurrentCustomer() customer: CustomerProfile) {
     return this.client.overview(customer.id);
   }
 
+  @ApiOperation({ summary: 'Abrir uma ordem própria' })
   @Get(':id')
   async order(@Param('id', IdPipe) id: string, @CurrentCustomer() customer: CustomerProfile) {
     const order = await this.client.ownedOrder(customer.id, id);
@@ -31,6 +34,7 @@ export class MeController {
     );
   }
 
+  @ApiOperation({ summary: 'Ver uma foto de uma ordem própria' })
   @Get(':id/photos/:photoId')
   async photo(
     @Param('id', IdPipe) id: string,
