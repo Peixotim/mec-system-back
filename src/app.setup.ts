@@ -7,6 +7,7 @@ import { ErrorsFilter } from './common/errors/errors.filter.js';
 import { badRequestMessage } from './common/validation/parse.js';
 import type { Env } from './config/env.js';
 import { envToken } from './config/env.module.js';
+import { setupSwagger } from './docs/swagger.js';
 
 const defensiveHeaders = {
   'Cache-Control': 'no-store',
@@ -16,7 +17,8 @@ const defensiveHeaders = {
 };
 
 export function configureApp(app: NestExpressApplication) {
-  app.set('trust proxy', app.get<Env>(envToken).trustProxy);
+  const env = app.get<Env>(envToken);
+  app.set('trust proxy', env.trustProxy);
   app.disable('x-powered-by');
   app.setGlobalPrefix('api');
   app.use((_request: Request, response: Response, next: NextFunction) => {
@@ -32,4 +34,5 @@ export function configureApp(app: NestExpressApplication) {
     }),
   );
   app.useGlobalFilters(new ErrorsFilter());
+  if (env.swaggerEnabled) setupSwagger(app);
 }
