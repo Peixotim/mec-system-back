@@ -5,7 +5,7 @@ import { parseWhole } from '../domain/wholeNumber.js';
 const highestAmountCents = 100_000_000;
 
 // PostgreSQL refuses the null byte inside text.
-const noNullByte = (value: string) => !value.includes('\u0000');
+export const noNullByte = (value: string) => !value.includes('\u0000');
 
 export function text(min: number, max: number, message: string) {
   return z
