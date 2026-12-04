@@ -1,3 +1,4 @@
+import { ApiOperation } from '@nestjs/swagger';
 import { Body, Controller, Get, HttpCode, Ip, Post, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { Authenticated, CurrentAuth, Public } from '../../common/access/access.decorators.js';
@@ -23,6 +24,7 @@ export class AuthController {
     private readonly sessions: SessionService,
   ) {}
 
+  @ApiOperation({ summary: 'Entrar como equipe' })
   @Post('staff/login')
   @Public()
   @HttpCode(200)
@@ -34,6 +36,7 @@ export class AuthController {
     return this.open(response, await this.auth.signInStaff(input, address));
   }
 
+  @ApiOperation({ summary: 'Entrar como cliente' })
   @Post('customer/login')
   @Public()
   @HttpCode(200)
@@ -45,6 +48,7 @@ export class AuthController {
     return this.open(response, await this.auth.signInCustomer(input, address));
   }
 
+  @ApiOperation({ summary: 'Renovar a sessão' })
   @Post('refresh')
   @Public()
   @HttpCode(200)
@@ -63,6 +67,7 @@ export class AuthController {
     }
   }
 
+  @ApiOperation({ summary: 'Sair' })
   @Post('logout')
   @Public()
   @HttpCode(204)
@@ -76,6 +81,7 @@ export class AuthController {
     clearAuthCookies(response);
   }
 
+  @ApiOperation({ summary: 'Ver quem está na sessão' })
   @Get('me')
   @Authenticated()
   me(@CurrentAuth() auth: Auth) {
