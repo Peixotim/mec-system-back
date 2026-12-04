@@ -10,12 +10,12 @@ Precisa de Node 24, pnpm e Docker.
 
 ```sh
 pnpm install
-cp .env.example .env
+cp .env.example .env            # preencha OWNER_NAME, OWNER_USERNAME e OWNER_PASSWORD
 docker compose up -d --wait     # PostgreSQL em 5433, Garage em 3900
-pnpm build
-OWNER_NAME="Dono" OWNER_USERNAME=dono OWNER_PASSWORD=uma-senha-longa pnpm owner:create
 pnpm start:dev                  # http://localhost:3333/api
 ```
+
+Se ainda não houver ninguém cadastrado, a API cria o dono com essas variáveis ao subir.
 
 ## Testar as rotas
 
@@ -36,6 +36,7 @@ Fora da página, todo pedido que não seja `GET` precisa do cabeçalho `Origin` 
 | `ACCESS_CODE_KEY` | 32 bytes em base64; cifra o código de acesso dos clientes |
 | `APP_ORIGINS` | Endereços que podem alterar dados |
 | `SWAGGER_ENABLED` | Documentação; ligada fora de produção |
+| `OWNER_NAME`, `OWNER_USERNAME`, `OWNER_PASSWORD` | Primeiro dono, criado ao subir se não houver ninguém cadastrado |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Armazenamento das fotos |
 
 Os valores de `.env.example` são só para desenvolvimento. Em produção a API recusa subir com os segredos de exemplo.

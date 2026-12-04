@@ -135,4 +135,39 @@ describe('team', () => {
       await createStaff(test.dataSource);
     },
   );
+
+  describe('on start', () => {
+    const configure = (password: string) => {
+      vi.stubEnv('OWNER_NAME', 'Dono');
+      vi.stubEnv('OWNER_USERNAME', 'dono');
+      vi.stubEnv('OWNER_PASSWORD', password);
+    };
+    const restart = async () => (await createTestApp()).close();
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('creates the owner from the variables when the team is empty', async () => {
+      configure('segredo1');
+      await restart();
+      expect(await countOwners()).toBe(1);
+      await login('dono', 'segredo1').expect(200);
+    });
+
+    it('leaves an existing team alone, even with the password erased', async () => {
+      await createStaff(test.dataSource, 'mechanic');
+      configure('');
+      await restart();
+      expect(await staff().count()).toBe(1);
+    });
+
+    it('starts with nobody when no variables are set', async () => {
+      await restart();
+      expect(await staff().count()).toBe(0);
+    });
+
+    it('refuses to start with a weak password', async () => {
+      configure('123');
+      await expect(createTestApp()).rejects.toThrow('A senha precisa');
+      expect(await staff().count()).toBe(0);
+    });
+  });
 });

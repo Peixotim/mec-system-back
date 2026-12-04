@@ -6,7 +6,7 @@ import { staffSchema } from './staff.schemas.js';
 
 type Input = { name: string; username: string; password: string };
 
-// There is no open sign up: this is the only way into an empty system.
+// There is no open sign up: this is the only way into an empty system, on start or by command.
 export async function createFirstOwner(dataSource: DataSource, input: Input) {
   const { password, ...profile } = parse(staffSchema, { ...input, role: 'owner' });
   if (!password) throw new Error('Crie uma senha de 6 caracteres ou mais.');

@@ -79,11 +79,11 @@ Os cookies são `SameSite=Lax`. O site e a API precisam responder no mesmo domí
 
 ## 5. Primeiro dono
 
-1. Defina `OWNER_NAME`, `OWNER_USERNAME` (letras, números e ponto) e `OWNER_PASSWORD` (6 ou mais; use uma senha longa) e publique.
-2. No terminal do contêiner: `node dist/commands/createOwner.js`.
+1. Defina `OWNER_NAME`, `OWNER_USERNAME` (letras, números e ponto) e `OWNER_PASSWORD` (6 ou mais; use uma senha longa), a senha marcada como segredo, e publique. A API cria o dono ao subir.
+2. Entre pelo site com esse usuário.
 3. **Apague `OWNER_PASSWORD`** das variáveis e publique de novo.
 
-O comando não altera nada se já existir alguém na equipe.
+Nada muda se já existir alguém na equipe. Com a equipe vazia e um valor inválido, a API não sobe e o log diz o que corrigir. O comando `node dist/commands/createOwner.js` continua disponível no terminal do contêiner.
 
 ## 6. Conferência
 
