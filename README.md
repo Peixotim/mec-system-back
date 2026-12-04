@@ -30,6 +30,7 @@ Fora da página, todo pedido que não seja `GET` precisa do cabeçalho `Origin` 
 | `NODE_ENV` | `development`, `test` ou `production` |
 | `PORT` | Porta da API (3333) |
 | `TRUST_PROXY` | Proxies na frente da API, para ler o endereço do visitante |
+| `PROXY_SECRET` | Opcional; permite ao site informar o endereço do visitante |
 | `DATABASE_URL` | Conexão com o PostgreSQL |
 | `JWT_SECRET` | Assina o token de acesso (32 caracteres ou mais) |
 | `ACCESS_CODE_KEY` | 32 bytes em base64; cifra o código de acesso dos clientes |
@@ -82,7 +83,7 @@ Todas começam com `/api`. Erros respondem `{ "error": "mensagem" }`.
 - Sessões no banco: token de acesso de 15 minutos e renovação rotativa, em cookies `HttpOnly`, `Secure` e `SameSite=Lax`.
 - Toda rota é fechada até declarar quem pode usar. O papel é lido do banco a cada pedido.
 - Custo interno nunca é enviado a quem não pode vê-lo, nem à área do cliente.
-- Limite de tentativas de login por conta e por endereço.
+- Limite de tentativas erradas de login por conta e por endereço.
 - Fotos conferidas pelos bytes, até 5 MB, em armazenamento privado.
 
 ## Comandos
