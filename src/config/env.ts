@@ -33,6 +33,10 @@ const schema = z
     S3_BUCKET: z.string().min(1),
     S3_ACCESS_KEY: z.string().min(1),
     S3_SECRET_KEY: z.string().min(1),
+    // Read only while nobody is registered, and validated then.
+    OWNER_NAME: z.string().default(''),
+    OWNER_USERNAME: z.string().default(''),
+    OWNER_PASSWORD: z.string().default(''),
   })
   .superRefine((value, context) => {
     if (value.NODE_ENV !== 'production') return;
@@ -71,6 +75,11 @@ export function loadEnv(source: NodeJS.ProcessEnv) {
       bucket: value.S3_BUCKET,
       accessKey: value.S3_ACCESS_KEY,
       secretKey: value.S3_SECRET_KEY,
+    },
+    owner: {
+      name: value.OWNER_NAME,
+      username: value.OWNER_USERNAME,
+      password: value.OWNER_PASSWORD,
     },
   };
 }
