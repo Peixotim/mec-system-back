@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { searchTerm } from '../../common/domain/search.js';
 import { simplified } from '../../database/searchSql.js';
 import type { OrderQuery } from './orders.schemas.js';
+import { inspectionProgress } from './inspectionProgress.js';
 import { orderSummary } from './orders.view.js';
 import { ServiceOrder } from './serviceOrder.entity.js';
 
@@ -33,6 +34,11 @@ export class OrderSummariesService {
     if (vehicleId) query.andWhere('serviceOrder.vehicleId = :vehicleId', { vehicleId });
     const term = searchTerm(search ?? '');
     if (term) query.andWhere(matching, { like: `%${term}%` });
-    return (await query.getMany()).map(orderSummary);
+    const found = await query.getMany();
+    const inspections = await inspectionProgress(
+      this.orders.manager,
+      found.map((order) => order.id),
+    );
+    return found.map((order) => orderSummary(order, inspections.get(order.id)));
   }
 }
