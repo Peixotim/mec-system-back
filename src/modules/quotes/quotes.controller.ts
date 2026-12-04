@@ -1,3 +1,4 @@
+import { ApiOperation } from '@nestjs/swagger';
 import { Body, Controller, Delete, HttpCode, Param, Post } from '@nestjs/common';
 import { CurrentStaff, RequirePermission } from '../../common/access/access.decorators.js';
 import { IdPipe } from '../../common/validation/id.pipe.js';
@@ -10,6 +11,7 @@ import { QuotesService } from './quotes.service.js';
 export class QuotesController {
   constructor(private readonly quotes: QuotesService) {}
 
+  @ApiOperation({ summary: 'Adicionar item ao orçamento' })
   @Post()
   add(
     @Param('id', IdPipe) id: string,
@@ -19,6 +21,7 @@ export class QuotesController {
     return this.quotes.add(id, input, staff.role);
   }
 
+  @ApiOperation({ summary: 'Remover item do orçamento' })
   @Delete(':itemId')
   @HttpCode(204)
   remove(@Param('id', IdPipe) id: string, @Param('itemId', IdPipe) itemId: string) {
