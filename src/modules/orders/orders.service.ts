@@ -92,13 +92,19 @@ export class OrdersService {
 
   // Every change inside an order goes through here, so a finished one stays untouched.
   edit<T>(id: string, work: (manager: EntityManager, order: ServiceOrder) => Promise<T>) {
-    return this.orders.manager.transaction(async (manager) => {
-      const order = await lock(manager, id);
+    return this.locked(id, (manager, order) => {
       if (order.status === 'finished') {
         throw new DomainError('Ordem concluída. Reabra para alterar.', 409);
       }
       return work(manager, order);
     });
+  }
+
+  // Holds the order still while the work runs, whatever its stage.
+  locked<T>(id: string, work: (manager: EntityManager, order: ServiceOrder) => Promise<T>) {
+    return this.orders.manager.transaction(async (manager) =>
+      work(manager, await lock(manager, id)),
+    );
   }
 
   private async insert(manager: EntityManager, vehicleId: string, input: OrderInput) {
