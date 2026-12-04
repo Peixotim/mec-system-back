@@ -10,14 +10,17 @@ import { CustomersModule } from './modules/customers/customers.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
+import { PhotosModule } from './modules/photos/photos.module.js';
 import { QuotesModule } from './modules/quotes/quotes.module.js';
 import { StaffModule } from './modules/staff/staff.module.js';
 import { VehiclesModule } from './modules/vehicles/vehicles.module.js';
+import { StorageModule } from './storage/storage.module.js';
 
 @Module({
   imports: [
     EnvModule,
     DatabaseModule,
+    StorageModule,
     CryptoModule,
     AccessModule,
     AuthModule,
@@ -26,6 +29,7 @@ import { VehiclesModule } from './modules/vehicles/vehicles.module.js';
     VehiclesModule,
     OrdersModule,
     QuotesModule,
+    PhotosModule,
     DashboardModule,
     ClientModule,
     HealthModule,
