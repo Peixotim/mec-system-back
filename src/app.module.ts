@@ -9,6 +9,7 @@ import { ClientModule } from './modules/client/client.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { InspectionsModule } from './modules/inspections/inspections.module.js';
 import { OrdersModule } from './modules/orders/orders.module.js';
 import { PhotosModule } from './modules/photos/photos.module.js';
 import { QuotesModule } from './modules/quotes/quotes.module.js';
@@ -30,6 +31,7 @@ import { StorageModule } from './storage/storage.module.js';
     OrdersModule,
     QuotesModule,
     PhotosModule,
+    InspectionsModule,
     DashboardModule,
     ClientModule,
     HealthModule,
