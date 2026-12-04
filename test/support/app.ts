@@ -13,7 +13,7 @@ import { createStaff, testAccessCode, testPassword } from './factories.js';
 
 export const origin = 'http://localhost:3000';
 
-type Method = 'get' | 'post' | 'patch' | 'delete';
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 // Cookies are passed by hand because supertest does not send Secure cookies over plain HTTP.
 export function createClient(app: NestExpressApplication, cookies: string[] = []) {
@@ -21,7 +21,13 @@ export function createClient(app: NestExpressApplication, cookies: string[] = []
     const call = request(app.getHttpServer())[method](url).set('Origin', origin);
     return cookies.length ? call.set('Cookie', cookies.join('; ')) : call;
   };
-  return { get: send('get'), post: send('post'), patch: send('patch'), delete: send('delete') };
+  return {
+    get: send('get'),
+    post: send('post'),
+    put: send('put'),
+    patch: send('patch'),
+    delete: send('delete'),
+  };
 }
 
 export type Client = ReturnType<typeof createClient>;
@@ -68,7 +74,7 @@ export async function createTestApp() {
 export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
 
 const tables =
-  'staff, customers, vehicles, service_orders, service_entries, photos, quote_items, sessions, login_attempts';
+  'staff, customers, vehicles, service_orders, service_entries, photos, quote_items, inspections, inspection_damages, inspection_photos, sessions, login_attempts';
 
 export function resetDatabase(dataSource: DataSource) {
   return dataSource.query(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
