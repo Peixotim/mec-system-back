@@ -92,6 +92,18 @@ export class OrdersService {
     });
   }
 
+  // Any stage may go to the trash; from then on every read treats it as gone.
+  trash(id: string) {
+    return this.locked(id, async (manager) => {
+      await manager.softDelete(ServiceOrder, id);
+    });
+  }
+
+  // For reads that go straight to something owned by the order, without loading it.
+  async assertExists(id: string) {
+    if (!(await this.orders.existsBy({ id }))) throw orderNotFound();
+  }
+
   // Every change inside an order goes through here, so a finished one stays untouched.
   edit<T>(id: string, work: (manager: EntityManager, order: ServiceOrder) => Promise<T>) {
     return this.locked(id, (manager, order) => {
