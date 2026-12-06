@@ -11,6 +11,10 @@ export const existingVehicleSchema = z.object({
   vehicleId: z.guid('Veículo não encontrado.'),
 });
 
+export const existingCustomerSchema = z.object({
+  customerId: z.guid('Cliente não encontrado.'),
+});
+
 export const entrySchema = z.object({
   title: text(2, 80, 'Informe o serviço feito.'),
   description: text(0, 1000, 'Texto inválido.').default(''),
