@@ -2,7 +2,17 @@ import { ApiOperation } from '@nestjs/swagger';
 import { ApiZodBody } from '../../docs/apiBody.js';
 import { customerSchema } from '../customers/customers.schemas.js';
 import { vehicleSchema } from '../vehicles/vehicles.schemas.js';
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   CurrentStaff,
   RequirePermission,
@@ -50,6 +60,14 @@ export class OrdersController {
   )
   open(@Body() body: unknown) {
     return this.orders.open(body);
+  }
+
+  @ApiOperation({ summary: 'Mandar a ordem para a lixeira' })
+  @Delete(':id')
+  @RequirePermission('order.delete')
+  @HttpCode(204)
+  trash(@Param('id', IdPipe) id: string) {
+    return this.orders.trash(id);
   }
 
   @ApiOperation({ summary: 'Mudar a etapa da ordem' })
