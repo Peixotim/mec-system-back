@@ -11,7 +11,9 @@ import { CustomersService } from '../customers/customers.service.js';
 import { Vehicle } from '../vehicles/vehicle.entity.js';
 import { vehicleSchema } from '../vehicles/vehicles.schemas.js';
 import { VehiclesService } from '../vehicles/vehicles.service.js';
+import { Storage } from '../../storage/storage.js';
 import { inspectionProgress } from './inspectionProgress.js';
+import { orderFileKeys } from './orderFiles.js';
 import {
   existingVehicleSchema,
   orderSchema,
@@ -49,6 +51,7 @@ export class OrdersService {
     @InjectRepository(ServiceOrder) private readonly orders: Repository<ServiceOrder>,
     private readonly customers: CustomersService,
     private readonly vehicles: VehiclesService,
+    private readonly storage: Storage,
   ) {}
 
   async detail(id: string, role: Role) {
@@ -112,6 +115,17 @@ export class OrdersService {
       await lockTrashed(manager, id);
       await manager.restore(ServiceOrder, id);
     });
+  }
+
+  // The files go only after the removal is recorded, so a failure never leaves a record without them.
+  async purge(id: string) {
+    const fileKeys = await this.orders.manager.transaction(async (manager) => {
+      await lockTrashed(manager, id);
+      const keys = await orderFileKeys(manager, id);
+      await manager.delete(ServiceOrder, id);
+      return keys;
+    });
+    await this.storage.discard(fileKeys);
   }
 
   // For reads that go straight to something owned by the order, without loading it.
