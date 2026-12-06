@@ -43,6 +43,25 @@ describe('customers', () => {
     expect(none.body).toEqual([]);
   });
 
+  it('shows the cars of each customer with what tells them apart', async () => {
+    const joao = await createCustomer(test.dataSource, { name: 'João Álvares' });
+    const civic = await createVehicle(test.dataSource, joao, {
+      plate: 'ABC1D23',
+      brand: 'Honda',
+      model: 'Civic',
+      year: 2019,
+    });
+    await createCustomer(test.dataSource, { name: 'Bruna' });
+    const client = await signInStaff(test.app, 'mechanic');
+    const response = await client.get('/api/customers').expect(200);
+    const [bruna, found] = response.body as { vehicles: unknown[] }[];
+    expect(bruna).toMatchObject({ name: 'Bruna', vehicles: [] });
+    expect(found).toMatchObject({ name: 'João Álvares', plates: ['ABC1D23'] });
+    expect(found.vehicles).toEqual([
+      { id: civic.id, plate: 'ABC1D23', brand: 'Honda', model: 'Civic', year: 2019 },
+    ]);
+  });
+
   it('lists by name in Portuguese order, without access codes', async () => {
     for (const name of ['Zeca', 'Álvaro', 'Bruna']) await createCustomer(test.dataSource, { name });
     const response = await (await signInStaff(test.app, 'owner')).get('/api/customers').expect(200);
