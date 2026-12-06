@@ -23,6 +23,7 @@ export const expectedRoutes = [
   'POST /api/orders order.open',
   'GET /api/orders/trash order.delete',
   'POST /api/orders/trash/:id/restore order.delete',
+  'DELETE /api/orders/trash/:id order.delete',
   'DELETE /api/orders/:id order.delete',
   'PATCH /api/orders/:id/status status.change',
   'POST /api/orders/:id/entries service.write',
