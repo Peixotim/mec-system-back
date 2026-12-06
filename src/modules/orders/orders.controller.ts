@@ -68,6 +68,14 @@ export class OrdersController {
     return this.orders.trash(id);
   }
 
+  @ApiOperation({ summary: 'Restaurar uma ordem da lixeira' })
+  @Post('trash/:id/restore')
+  @RequirePermission('order.delete')
+  @HttpCode(204)
+  restore(@Param('id', IdPipe) id: string) {
+    return this.orders.restore(id);
+  }
+
   @ApiOperation({ summary: 'Mudar a etapa da ordem' })
   @Patch(':id/status')
   @RequirePermission('status.change')
