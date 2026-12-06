@@ -1,5 +1,9 @@
 import request from 'supertest';
+import { Inspection } from '../src/modules/inspections/inspection.entity.js';
+import { InspectionDamage } from '../src/modules/inspections/inspectionDamage.entity.js';
+import { InspectionPhoto } from '../src/modules/inspections/inspectionPhoto.entity.js';
 import { ServiceEntry } from '../src/modules/orders/serviceEntry.entity.js';
+import { Photo } from '../src/modules/photos/photo.entity.js';
 import { ServiceOrder } from '../src/modules/orders/serviceOrder.entity.js';
 import { QuoteItem } from '../src/modules/quotes/quoteItem.entity.js';
 import {
@@ -36,6 +40,8 @@ const checklist = {
   notes: '',
 };
 
+const handover = { fuelLevel: 'quarter', items, mileageKm: '45120', notes: '' };
+
 describe('order trash', () => {
   let test: TestApp;
   const anonymous = () => request(test.app.getHttpServer());
@@ -66,6 +72,48 @@ describe('order trash', () => {
   }
 
   const trash = (client: Client, id: string) => client.delete(`/api/orders/${id}`);
+
+  // A service photo, a checklist with a photo, and the arrival signature, all kept in the storage.
+  async function attachFiles(owner: Client, orderId: string) {
+    const base = `/api/orders/${orderId}`;
+    const entry = await test.dataSource
+      .getRepository(ServiceEntry)
+      .save({ orderId, title: 'Troca de pastilhas', description: '' });
+    const photo = await owner
+      .post(`${base}/entries/${entry.id}/photos`)
+      .field('kind', 'before')
+      .attach('photo', png, 'photo.png')
+      .expect(201);
+    await owner.put(`${base}/inspection`).send(checklist).expect(200);
+    await owner
+      .post(`${base}/inspection/photos`)
+      .field('view', 'front')
+      .attach('photo', jpg, 'front.jpg')
+      .expect(201);
+    const damage = await owner
+      .post(`${base}/inspection/damages`)
+      .send({ part: 'frontBumper', kind: 'scratch', note: 'Canto direito' })
+      .expect(201);
+    await owner
+      .post(`${base}/inspection/photos`)
+      .field('view', 'damage')
+      .field('damageId', (damage.body as { id: string }).id)
+      .attach('photo', jpg, 'damage.jpg')
+      .expect(201);
+    const read = await owner.get(`${base}/inspection`).expect(200);
+    const inspection = (read.body as { inspection: { revision: number; photos: { id: string }[] } })
+      .inspection;
+    await owner
+      .post(`${base}/inspection/signature`)
+      .field('name', 'João Álvares')
+      .field('revision', String(inspection.revision))
+      .attach('signature', png, 'signature.png')
+      .expect(204);
+    return {
+      photoUrl: `${base}/photos/${(photo.body as { id: string }).id}`,
+      inspectionPhotoUrl: `${base}/inspection/photos/${inspection.photos[0].id}`,
+    };
+  }
 
   describe('sending an order to the trash', () => {
     it('hides it from every list', async () => {
@@ -112,44 +160,15 @@ describe('order trash', () => {
       const { order } = await workshop();
       const owner = await signInStaff(test.app, 'owner');
       const base = `/api/orders/${order.id}`;
-      const entry = await test.dataSource
-        .getRepository(ServiceEntry)
-        .save({ orderId: order.id, title: 'Troca de pastilhas', description: '' });
-      const photo = await owner
-        .post(`${base}/entries/${entry.id}/photos`)
-        .field('kind', 'before')
-        .attach('photo', png, 'photo.png')
-        .expect(201);
-      const photoId = (photo.body as { id: string }).id;
-      await owner.put(`${base}/inspection`).send(checklist).expect(200);
-      await owner
-        .post(`${base}/inspection/photos`)
-        .field('view', 'front')
-        .attach('photo', jpg, 'front.jpg')
-        .expect(201);
-      const read = await owner.get(`${base}/inspection`).expect(200);
-      const inspection = (
-        read.body as { inspection: { revision: number; photos: { id: string }[] } }
-      ).inspection;
-      await owner
-        .post(`${base}/inspection/signature`)
-        .field('name', 'João Álvares')
-        .field('revision', String(inspection.revision))
-        .attach('signature', png, 'signature.png')
-        .expect(204);
-      const inspectionPhotoUrl = `${base}/inspection/photos/${inspection.photos[0].id}`;
-      for (const url of [
-        `${base}/photos/${photoId}`,
-        inspectionPhotoUrl,
-        `${base}/inspection/signature`,
-      ]) {
+      const { photoUrl, inspectionPhotoUrl } = await attachFiles(owner, order.id);
+      for (const url of [photoUrl, inspectionPhotoUrl, `${base}/inspection/signature`]) {
         await owner.get(url).expect(200);
       }
 
       await trash(owner, order.id).expect(204);
 
       for (const url of [
-        `${base}/photos/${photoId}`,
+        photoUrl,
         inspectionPhotoUrl,
         `${base}/inspection/signature`,
         `${base}/inspection/delivery/signature`,
@@ -263,6 +282,82 @@ describe('order trash', () => {
       const client = await signInStaff(test.app, role);
       await restore(client, order.id).expect(403);
       expect((await owner.get('/api/orders').expect(200)).body).toEqual([]);
+    });
+  });
+
+  describe('erasing an order for good', () => {
+    const erase = (client: Client, id: string) => client.delete(`/api/orders/trash/${id}`);
+
+    // Adds the delivery to what attachFiles keeps, so the order holds every kind of file.
+    async function completeOrder(owner: Client, orderId: string) {
+      const base = `/api/orders/${orderId}`;
+      await attachFiles(owner, orderId);
+      await orders().update(orderId, { status: 'finished', finishedAt: new Date() });
+      await owner.put(`${base}/inspection/delivery`).send(handover).expect(204);
+      await owner
+        .post(`${base}/inspection/delivery/signature`)
+        .field('name', 'Marina Souza')
+        .attach('signature', png, 'receiver.png')
+        .expect(204);
+    }
+
+    it('erases the order with everything under it, and only its own files', async () => {
+      const { vehicle, order } = await workshop();
+      const owner = await signInStaff(test.app, 'owner');
+      const other = await createOrder(test.dataSource, vehicle);
+      await attachFiles(owner, other.id);
+      const otherFiles = test.storage.keys();
+      await completeOrder(owner, order.id);
+      expect(test.storage.keys()).toHaveLength(otherFiles.length + 5);
+      await trash(owner, order.id).expect(204);
+
+      await erase(owner, order.id).expect(204);
+
+      expect(test.storage.keys()).toEqual(otherFiles);
+      expect(await orders().findOne({ where: { id: order.id }, withDeleted: true })).toBeNull();
+      const db = test.dataSource;
+      expect(await db.getRepository(ServiceEntry).count({ where: { orderId: order.id } })).toBe(0);
+      expect(await db.getRepository(QuoteItem).count({ where: { orderId: order.id } })).toBe(0);
+      expect(await db.getRepository(Inspection).count({ where: { orderId: order.id } })).toBe(0);
+      expect(await db.getRepository(InspectionDamage).count()).toBe(1);
+      expect(await db.getRepository(Photo).count()).toBe(1);
+      expect(await db.getRepository(InspectionPhoto).count()).toBe(2);
+      expect(await db.getRepository(Inspection).count()).toBe(1);
+      expect((await owner.get('/api/orders').expect(200)).body).toHaveLength(1);
+    });
+
+    it('refuses an order that is not in the trash, and keeps everything', async () => {
+      const { order } = await workshop();
+      const owner = await signInStaff(test.app, 'owner');
+      await attachFiles(owner, order.id);
+      const files = test.storage.keys();
+
+      await erase(owner, order.id).expect(404);
+      await erase(owner, '0b0ee4a8-8a6c-4d52-9d0e-6a5f2b1c9e11').expect(404);
+
+      expect(test.storage.keys()).toEqual(files);
+      expect((await owner.get('/api/orders').expect(200)).body).toHaveLength(1);
+    });
+
+    it('keeps the order gone when the storage fails to delete the files', async () => {
+      const { order } = await workshop();
+      const owner = await signInStaff(test.app, 'owner');
+      await attachFiles(owner, order.id);
+      await trash(owner, order.id).expect(204);
+      vi.spyOn(test.storage, 'remove').mockRejectedValue(new Error('storage down'));
+
+      await erase(owner, order.id).expect(204);
+
+      expect(await orders().findOne({ where: { id: order.id }, withDeleted: true })).toBeNull();
+    });
+
+    it.each(['mechanic', 'attendant', 'finance'] as const)('is refused to the %s', async (role) => {
+      const { order } = await workshop();
+      const owner = await signInStaff(test.app, 'owner');
+      await trash(owner, order.id).expect(204);
+      const client = await signInStaff(test.app, role);
+      await erase(client, order.id).expect(403);
+      expect((await owner.get('/api/orders/trash').expect(200)).body).toHaveLength(1);
     });
   });
 
