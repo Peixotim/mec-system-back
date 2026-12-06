@@ -2,3 +2,5 @@ allowBuilds:
   argon2: true
   '@nestjs/core': false
   '@scarf/scarf': false
+overrides:
+  'minimatch@11.0.9': 11.0.10
