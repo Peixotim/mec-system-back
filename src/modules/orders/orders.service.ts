@@ -26,12 +26,20 @@ export const orderNotFound = () => new DomainError('Ordem de serviço não encon
 const namesVehicle = (body: unknown) =>
   typeof body === 'object' && body !== null && 'vehicleId' in body;
 
-async function lock(manager: EntityManager, id: string) {
+async function lock(manager: EntityManager, id: string, withDeleted = false) {
   const order = await manager.findOne(ServiceOrder, {
     where: { id },
+    withDeleted,
     lock: { mode: 'pessimistic_write' },
   });
   if (!order) throw orderNotFound();
+  return order;
+}
+
+// Only an order already in the trash may be restored or erased for good.
+async function lockTrashed(manager: EntityManager, id: string) {
+  const order = await lock(manager, id, true);
+  if (!order.deletedAt) throw orderNotFound();
   return order;
 }
 
@@ -96,6 +104,13 @@ export class OrdersService {
   trash(id: string) {
     return this.locked(id, async (manager) => {
       await manager.softDelete(ServiceOrder, id);
+    });
+  }
+
+  restore(id: string) {
+    return this.orders.manager.transaction(async (manager) => {
+      await lockTrashed(manager, id);
+      await manager.restore(ServiceOrder, id);
     });
   }
 
