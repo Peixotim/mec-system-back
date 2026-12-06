@@ -10,6 +10,7 @@ const matrix: Record<Permission, string[]> = {
   'cost.view': ['owner', 'finance'],
   'revenue.view': ['owner', 'finance'],
   'team.manage': ['owner'],
+  'order.delete': ['owner'],
 };
 
 it.each(Object.entries(matrix))('grants %s exactly to the agreed roles', (permission, allowed) => {
