@@ -2,17 +2,7 @@ import { ApiOperation } from '@nestjs/swagger';
 import { ApiZodBody } from '../../docs/apiBody.js';
 import { customerSchema } from '../customers/customers.schemas.js';
 import { vehicleSchema } from '../vehicles/vehicles.schemas.js';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Param,
-  Patch,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   CurrentStaff,
   RequirePermission,
@@ -43,6 +33,14 @@ export class OrdersController {
   @Get()
   list(@Query({ schema: orderQuerySchema }) query: OrderQuery) {
     return this.summaries.list(query);
+  }
+
+  // Declared before ':id', or "trash" would be read as an order id.
+  @ApiOperation({ summary: 'Listar as ordens na lixeira' })
+  @Get('trash')
+  @RequirePermission('order.delete')
+  trashed() {
+    return this.summaries.trashed();
   }
 
   @ApiOperation({ summary: 'Ver uma ordem de serviço' })
