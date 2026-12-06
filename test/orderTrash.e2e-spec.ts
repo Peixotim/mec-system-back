@@ -81,6 +81,9 @@ describe('order trash', () => {
       expect((await owner.get(`/api/customers/${customer.id}`).expect(200)).body).toMatchObject({
         vehicles: [{ id: vehicle.id, status: 'noOrders' }],
       });
+      expect((await owner.get('/api/vehicles?plate=ABC1D23').expect(200)).body).toMatchObject([
+        { id: vehicle.id, status: 'noOrders' },
+      ]);
       const kept = await orders().findOne({ where: { id: order.id }, withDeleted: true });
       expect(kept?.deletedAt).toBeInstanceOf(Date);
     });
@@ -96,7 +99,7 @@ describe('order trash', () => {
       await owner.post(`${base}/entries`).send({ title: 'Troca de pastilhas' }).expect(404);
       await owner
         .post(`${base}/items`)
-        .send({ description: 'Disco', kind: 'part', quantity: 1, unitPrice: '10,00' })
+        .send({ description: 'Disco', kind: 'part', quantity: '1', unitPrice: '10,00' })
         .expect(404);
       await owner.put(`${base}/inspection`).send(checklist).expect(404);
       await owner.get(`${base}/inspection`).expect(404);
