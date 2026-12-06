@@ -1,6 +1,7 @@
 import {
   Column,
   CreateDateColumn,
+  DeleteDateColumn,
   Entity,
   Generated,
   Index,
@@ -52,6 +53,10 @@ export class ServiceOrder {
   @Index()
   @Column({ type: 'timestamptz', nullable: true })
   finishedAt: Date | null;
+
+  // Set when the order goes to the trash; TypeORM then leaves it out of every read.
+  @DeleteDateColumn({ type: 'timestamptz' })
+  deletedAt: Date | null;
 
   @OneToMany(() => ServiceEntry, (entry) => entry.order)
   entries: Relation<ServiceEntry[]>;
