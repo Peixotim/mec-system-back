@@ -15,6 +15,7 @@ import { Storage } from '../../storage/storage.js';
 import { inspectionProgress } from './inspectionProgress.js';
 import { orderFileKeys } from './orderFiles.js';
 import {
+  existingCustomerSchema,
   existingVehicleSchema,
   orderSchema,
   type OrderInput,
@@ -27,6 +28,9 @@ export const orderNotFound = () => new DomainError('Ordem de serviço não encon
 
 const namesVehicle = (body: unknown) =>
   typeof body === 'object' && body !== null && 'vehicleId' in body;
+
+const namesCustomer = (body: unknown) =>
+  typeof body === 'object' && body !== null && 'customerId' in body;
 
 async function lock(manager: EntityManager, id: string, withDeleted = false) {
   const order = await manager.findOne(ServiceOrder, {
@@ -68,7 +72,7 @@ export class OrdersService {
     return orderDetail(order, role, inspections.get(id));
   }
 
-  // The body is either a vehicle already registered, or the whole intake form.
+  // The body names a vehicle, or a customer who gets a new one, or is the whole intake form.
   open(body: unknown) {
     const order = parse(orderSchema, body);
     if (namesVehicle(body)) {
@@ -78,6 +82,14 @@ export class OrdersService {
           throw new DomainError('Veículo não encontrado.', 404);
         }
         return this.insert(manager, vehicleId, order);
+      });
+    }
+    if (namesCustomer(body)) {
+      const { customerId } = parse(existingCustomerSchema, body);
+      const car = parse(vehicleSchema, body);
+      return this.orders.manager.transaction(async (manager) => {
+        const { id } = await this.vehicles.insert(manager, { ...car, customerId });
+        return this.insert(manager, id, order);
       });
     }
     const customer = parse(customerSchema, body);
