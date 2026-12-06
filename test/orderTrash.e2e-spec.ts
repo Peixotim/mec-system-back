@@ -210,6 +210,62 @@ describe('order trash', () => {
     });
   });
 
+  describe('restoring an order', () => {
+    const restore = (client: Client, id: string) => client.post(`/api/orders/trash/${id}/restore`);
+
+    it('brings it back exactly as it was', async () => {
+      const { order } = await workshop();
+      const owner = await signInStaff(test.app, 'owner');
+      const base = `/api/orders/${order.id}`;
+      await test.dataSource
+        .getRepository(ServiceEntry)
+        .save({ orderId: order.id, title: 'Troca de pastilhas', description: '' });
+      await owner.put(`${base}/inspection`).send(checklist).expect(200);
+      await orders().update(order.id, { status: 'finished', finishedAt: new Date() });
+      const before = (await owner.get(base).expect(200)).body as object;
+      await anonymous().get(`/api/track/${order.token}`).expect(200);
+      await trash(owner, order.id).expect(204);
+
+      await restore(owner, order.id).expect(204);
+
+      expect((await owner.get(base).expect(200)).body).toEqual(before);
+      expect((await owner.get('/api/orders').expect(200)).body).toHaveLength(1);
+      expect((await owner.get('/api/dashboard').expect(200)).body).toMatchObject({
+        month: { finished: 1, revenueCents: 18000 },
+      });
+      await anonymous().get(`/api/track/${order.token}`).expect(200);
+      const kept = await orders().findOneByOrFail({ id: order.id });
+      expect(kept.deletedAt).toBeNull();
+    });
+
+    it('refuses an order that is not in the trash', async () => {
+      const { order } = await workshop();
+      const owner = await signInStaff(test.app, 'owner');
+      await restore(owner, order.id).expect(404);
+      await restore(owner, '0b0ee4a8-8a6c-4d52-9d0e-6a5f2b1c9e11').expect(404);
+    });
+
+    it('keeps the number of the order', async () => {
+      const { vehicle, order } = await workshop();
+      const owner = await signInStaff(test.app, 'owner');
+      await trash(owner, order.id).expect(204);
+      const next = await createOrder(test.dataSource, vehicle);
+      await restore(owner, order.id).expect(204);
+      expect(next.number).toBeGreaterThan(order.number);
+      const detail = await owner.get(`/api/orders/${order.id}`).expect(200);
+      expect(detail.body).toMatchObject({ number: order.number });
+    });
+
+    it.each(['mechanic', 'attendant', 'finance'] as const)('is refused to the %s', async (role) => {
+      const { order } = await workshop();
+      const owner = await signInStaff(test.app, 'owner');
+      await trash(owner, order.id).expect(204);
+      const client = await signInStaff(test.app, role);
+      await restore(client, order.id).expect(403);
+      expect((await owner.get('/api/orders').expect(200)).body).toEqual([]);
+    });
+  });
+
   describe('listing the trash', () => {
     it('shows the trashed orders, newest removal first, without any cost', async () => {
       const { vehicle, order } = await workshop();
