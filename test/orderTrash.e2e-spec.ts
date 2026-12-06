@@ -209,4 +209,38 @@ describe('order trash', () => {
       expect((await owner.get('/api/orders').expect(200)).body).toHaveLength(1);
     });
   });
+
+  describe('listing the trash', () => {
+    it('shows the trashed orders, newest removal first, without any cost', async () => {
+      const { vehicle, order } = await workshop();
+      const newer = await createOrder(test.dataSource, vehicle);
+      await createOrder(test.dataSource, vehicle);
+      const owner = await signInStaff(test.app, 'owner');
+      await trash(owner, order.id).expect(204);
+      await trash(owner, newer.id).expect(204);
+      await orders().update(order.id, { deletedAt: new Date('2026-12-01T10:00:00Z') });
+      await orders().update(newer.id, { deletedAt: new Date('2026-12-02T10:00:00Z') });
+
+      const response = await owner.get('/api/orders/trash').expect(200);
+
+      expect(response.body).toMatchObject([
+        { id: newer.id, totalCents: 0, deletedAt: '2026-12-02T10:00:00.000Z' },
+        {
+          id: order.id,
+          number: order.number,
+          status: 'open',
+          totalCents: 18000,
+          vehicle: { plate: 'ABC1D23' },
+          owner: { name: 'João Álvares' },
+          deletedAt: '2026-12-01T10:00:00.000Z',
+        },
+      ]);
+      expect(JSON.stringify(response.body)).not.toMatch(/cost/i);
+    });
+
+    it.each(['mechanic', 'attendant', 'finance'] as const)('is refused to the %s', async (role) => {
+      const client = await signInStaff(test.app, role);
+      await client.get('/api/orders/trash').expect(403);
+    });
+  });
 });
