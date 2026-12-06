@@ -12,6 +12,7 @@ const grants = {
   'cost.view': ['owner', 'finance'],
   'revenue.view': ['owner', 'finance'],
   'team.manage': ['owner'],
+  'order.delete': ['owner'],
 } satisfies Record<string, Role[]>;
 
 export type Permission = keyof typeof grants;

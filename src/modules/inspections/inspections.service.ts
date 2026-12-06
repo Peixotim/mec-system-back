@@ -64,7 +64,8 @@ export class InspectionsService {
     private readonly storage: Storage,
   ) {}
 
-  find(orderId: string) {
+  async find(orderId: string) {
+    await this.orders.assertExists(orderId);
     return load(this.inspections.manager, orderId);
   }
 
@@ -186,6 +187,7 @@ export class InspectionsService {
   }
 
   async signature(orderId: string, stage: Stage) {
+    await this.orders.assertExists(orderId);
     const inspection = await this.inspections.findOneBy({ orderId });
     const fileKey =
       stage === 'intake' ? inspection?.signatureKey : inspection?.receiverSignatureKey;

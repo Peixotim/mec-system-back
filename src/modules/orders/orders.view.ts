@@ -22,6 +22,14 @@ export const orderSummary = (order: ServiceOrder, inspection?: InspectionProgres
 
 export type OrderSummary = ReturnType<typeof orderSummary>;
 
+// The summary plus when the order went to the trash.
+export const trashedOrder = (order: ServiceOrder, inspection?: InspectionProgress) => ({
+  ...orderSummary(order, inspection),
+  deletedAt: order.deletedAt,
+});
+
+export type TrashedOrder = ReturnType<typeof trashedOrder>;
+
 // Cost keys are only added for who may see them, never sent empty.
 function itemView(item: QuoteItem, seesCost: boolean) {
   const { id, description, kind, quantity, unitPriceCents, unitCostCents } = item;

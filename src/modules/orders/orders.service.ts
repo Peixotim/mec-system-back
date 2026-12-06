@@ -11,7 +11,9 @@ import { CustomersService } from '../customers/customers.service.js';
 import { Vehicle } from '../vehicles/vehicle.entity.js';
 import { vehicleSchema } from '../vehicles/vehicles.schemas.js';
 import { VehiclesService } from '../vehicles/vehicles.service.js';
+import { Storage } from '../../storage/storage.js';
 import { inspectionProgress } from './inspectionProgress.js';
+import { orderFileKeys } from './orderFiles.js';
 import {
   existingVehicleSchema,
   orderSchema,
@@ -26,12 +28,20 @@ export const orderNotFound = () => new DomainError('Ordem de serviço não encon
 const namesVehicle = (body: unknown) =>
   typeof body === 'object' && body !== null && 'vehicleId' in body;
 
-async function lock(manager: EntityManager, id: string) {
+async function lock(manager: EntityManager, id: string, withDeleted = false) {
   const order = await manager.findOne(ServiceOrder, {
     where: { id },
+    withDeleted,
     lock: { mode: 'pessimistic_write' },
   });
   if (!order) throw orderNotFound();
+  return order;
+}
+
+// Only an order already in the trash may be restored or erased for good.
+async function lockTrashed(manager: EntityManager, id: string) {
+  const order = await lock(manager, id, true);
+  if (!order.deletedAt) throw orderNotFound();
   return order;
 }
 
@@ -41,6 +51,7 @@ export class OrdersService {
     @InjectRepository(ServiceOrder) private readonly orders: Repository<ServiceOrder>,
     private readonly customers: CustomersService,
     private readonly vehicles: VehiclesService,
+    private readonly storage: Storage,
   ) {}
 
   async detail(id: string, role: Role) {
@@ -90,6 +101,36 @@ export class OrdersService {
       const finishedAt = to === 'finished' ? new Date() : null;
       await manager.update(ServiceOrder, id, { status: to, finishedAt });
     });
+  }
+
+  // Any stage may go to the trash; from then on every read treats it as gone.
+  trash(id: string) {
+    return this.locked(id, async (manager) => {
+      await manager.softDelete(ServiceOrder, id);
+    });
+  }
+
+  restore(id: string) {
+    return this.orders.manager.transaction(async (manager) => {
+      await lockTrashed(manager, id);
+      await manager.restore(ServiceOrder, id);
+    });
+  }
+
+  // The files go only after the removal is recorded, so a failure never leaves a record without them.
+  async purge(id: string) {
+    const fileKeys = await this.orders.manager.transaction(async (manager) => {
+      await lockTrashed(manager, id);
+      const keys = await orderFileKeys(manager, id);
+      await manager.delete(ServiceOrder, id);
+      return keys;
+    });
+    await this.storage.discard(fileKeys);
+  }
+
+  // For reads that go straight to something owned by the order, without loading it.
+  async assertExists(id: string) {
+    if (!(await this.orders.existsBy({ id }))) throw orderNotFound();
   }
 
   // Every change inside an order goes through here, so a finished one stays untouched.

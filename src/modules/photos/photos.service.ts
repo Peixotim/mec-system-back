@@ -49,6 +49,7 @@ export class PhotosService {
   }
 
   async ofOrder(orderId: string, photoId: string) {
+    await this.orders.assertExists(orderId);
     const photo = await this.photos.findOne({ where: { id: photoId, entry: { orderId } } });
     return this.file(photo ?? undefined);
   }

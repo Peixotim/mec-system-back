@@ -2,7 +2,7 @@ import { ApiOperation } from '@nestjs/swagger';
 import { ApiZodBody } from '../../docs/apiBody.js';
 import { customerSchema } from '../customers/customers.schemas.js';
 import { vehicleSchema } from '../vehicles/vehicles.schemas.js';
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   CurrentStaff,
   RequirePermission,
@@ -35,6 +35,14 @@ export class OrdersController {
     return this.summaries.list(query);
   }
 
+  // Declared before ':id', or "trash" would be read as an order id.
+  @ApiOperation({ summary: 'Listar as ordens na lixeira' })
+  @Get('trash')
+  @RequirePermission('order.delete')
+  trashed() {
+    return this.summaries.trashed();
+  }
+
   @ApiOperation({ summary: 'Ver uma ordem de serviço' })
   @Get(':id')
   detail(@Param('id', IdPipe) id: string, @CurrentStaff() staff: StaffProfile) {
@@ -50,6 +58,30 @@ export class OrdersController {
   )
   open(@Body() body: unknown) {
     return this.orders.open(body);
+  }
+
+  @ApiOperation({ summary: 'Mandar a ordem para a lixeira' })
+  @Delete(':id')
+  @RequirePermission('order.delete')
+  @HttpCode(204)
+  trash(@Param('id', IdPipe) id: string) {
+    return this.orders.trash(id);
+  }
+
+  @ApiOperation({ summary: 'Restaurar uma ordem da lixeira' })
+  @Post('trash/:id/restore')
+  @RequirePermission('order.delete')
+  @HttpCode(204)
+  restore(@Param('id', IdPipe) id: string) {
+    return this.orders.restore(id);
+  }
+
+  @ApiOperation({ summary: 'Apagar de vez uma ordem da lixeira' })
+  @Delete('trash/:id')
+  @RequirePermission('order.delete')
+  @HttpCode(204)
+  purge(@Param('id', IdPipe) id: string) {
+    return this.orders.purge(id);
   }
 
   @ApiOperation({ summary: 'Mudar a etapa da ordem' })
