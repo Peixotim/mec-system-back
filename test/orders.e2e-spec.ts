@@ -139,6 +139,106 @@ describe('service orders', () => {
     expect(await orders().count()).toBe(1);
   });
 
+  describe('with a customer already registered', () => {
+    const newCar = {
+      plate: 'DEF5G67',
+      brand: 'Fiat',
+      model: 'Argo',
+      year: '2021',
+      complaint: 'Barulho no freio',
+      mileageKm: '45.000',
+    };
+    const vehicles = () => test.dataSource.getRepository(Vehicle);
+
+    it('opens an order with a new car for the customer', async () => {
+      const customer = await createCustomer(test.dataSource, { name: 'Ana' });
+      const client = await signInStaff(test.app, 'attendant');
+      await client
+        .post('/api/orders')
+        .send({ ...newCar, customerId: customer.id })
+        .expect(201);
+      const [order] = await orders().find({ relations: { vehicle: true } });
+      expect(order.vehicle).toMatchObject({
+        customerId: customer.id,
+        plate: 'DEF5G67',
+        year: 2021,
+      });
+      expect(await test.dataSource.getRepository(Customer).count()).toBe(1);
+    });
+
+    it('refuses an unknown and a malformed customer', async () => {
+      const client = await signInStaff(test.app, 'owner');
+      const unknown = await client
+        .post('/api/orders')
+        .send({ ...newCar, customerId: '0b8f6a4e-3c2d-4f1a-9b7e-5d6c8a9f0e1b' })
+        .expect(404);
+      expect(unknown.body).toEqual({ error: 'Cliente não encontrado.' });
+      for (const customerId of ['abc', 5, null]) {
+        await client
+          .post('/api/orders')
+          .send({ ...newCar, customerId })
+          .expect(400);
+      }
+      expect(await vehicles().count()).toBe(0);
+      expect(await orders().count()).toBe(0);
+    });
+
+    it('leaves nothing behind when the plate is taken', async () => {
+      await workshop();
+      const customer = await createCustomer(test.dataSource, { name: 'Ana' });
+      const client = await signInStaff(test.app, 'owner');
+      const response = await client
+        .post('/api/orders')
+        .send({ ...newCar, plate: 'ABC1D23', customerId: customer.id })
+        .expect(409);
+      expect(response.body).toEqual({ error: 'A placa ABC1D23 já está cadastrada.' });
+      expect(await vehicles().count()).toBe(1);
+      expect(await orders().count()).toBe(1);
+    });
+
+    it('refuses a car with missing data', async () => {
+      const customer = await createCustomer(test.dataSource, { name: 'Ana' });
+      const client = await signInStaff(test.app, 'owner');
+      const response = await client
+        .post('/api/orders')
+        .send({ ...newCar, brand: '', customerId: customer.id })
+        .expect(400);
+      expect(response.body).toEqual({ error: 'Informe a marca.' });
+      expect(await vehicles().count()).toBe(0);
+    });
+
+    it('prefers the vehicle when the body names both', async () => {
+      const { vehicle } = await workshop();
+      const other = await createCustomer(test.dataSource, { name: 'Ana' });
+      const client = await signInStaff(test.app, 'owner');
+      await client
+        .post('/api/orders')
+        .send({
+          vehicleId: vehicle.id,
+          customerId: other.id,
+          complaint: 'Revisão',
+          mileageKm: '50000',
+        })
+        .expect(201);
+      expect(await vehicles().count()).toBe(1);
+      expect(await orders().count({ where: { vehicleId: vehicle.id } })).toBe(2);
+    });
+
+    it('keeps one of two orders opened at once with the same new plate', async () => {
+      const first = await createCustomer(test.dataSource, { name: 'Ana' });
+      const second = await createCustomer(test.dataSource, { name: 'Bia' });
+      const client = await signInStaff(test.app, 'owner');
+      const answers = await Promise.all(
+        [first, second].map((customer) =>
+          client.post('/api/orders').send({ ...newCar, customerId: customer.id }),
+        ),
+      );
+      expect(answers.map((answer) => answer.status).sort()).toEqual([201, 409]);
+      expect(await vehicles().count()).toBe(1);
+      expect(await orders().count()).toBe(1);
+    });
+  });
+
   it('refuses an incomplete intake', async () => {
     const client = await signInStaff(test.app, 'owner');
     const response = await client

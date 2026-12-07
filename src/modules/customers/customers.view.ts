@@ -1,4 +1,4 @@
-import { vehicleView } from '../vehicles/vehicles.view.js';
+import { vehicleIdentity, vehicleView } from '../vehicles/vehicles.view.js';
 import type { Customer } from './customer.entity.js';
 
 const profile = ({ id, name, phone, createdAt }: Customer) => ({ id, name, phone, createdAt });
@@ -6,6 +6,7 @@ const profile = ({ id, name, phone, createdAt }: Customer) => ({ id, name, phone
 export const customerSummary = (customer: Customer) => ({
   ...profile(customer),
   plates: customer.vehicles.map((vehicle) => vehicle.plate),
+  vehicles: customer.vehicles.map(vehicleIdentity),
 });
 
 // Needs the vehicles and their orders loaded. The code is only passed for who may see it.
