@@ -24,3 +24,10 @@ export const itemSchema = z
   }));
 
 export type ItemInput = z.infer<typeof itemSchema>;
+
+export const approvalSchema = z.object({
+  name: text(2, 80, 'Informe seu nome.'),
+  revision: z.coerce.number('Pedido inválido.').int('Pedido inválido.'),
+});
+
+export type ApprovalInput = z.infer<typeof approvalSchema>;
