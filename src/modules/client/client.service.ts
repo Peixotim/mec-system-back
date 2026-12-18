@@ -59,7 +59,7 @@ export class ClientService {
   private async find(where: FindOptionsWhere<ServiceOrder>) {
     const order = await this.orders.findOne({
       where,
-      relations: { vehicle: true, entries: { photos: true }, items: true },
+      relations: { vehicle: { customer: true }, entries: { photos: true }, items: true },
       order: {
         entries: { createdAt: 'ASC', photos: { createdAt: 'ASC' } },
         items: { createdAt: 'ASC' },
