@@ -60,6 +60,13 @@ describe('toClientOrder', () => {
     expect(JSON.stringify(view)).not.toContain('Souza');
   });
 
+  it('keeps the surname of who approved away from the link', () => {
+    const approvedAt = new Date('2026-12-17T12:00:00Z');
+    const approved = { ...order, quoteApprovedAt: approvedAt, quoteApprovedBy: 'Marina  Souza' };
+    const seen = toClientOrder(approved, vehicle, () => '');
+    expect(seen.quote).toEqual({ revision: 3, approvedAt, approvedBy: 'Marina' });
+  });
+
   it('shows the photos by address and the totals by price', () => {
     expect(view.entries[0].photos).toEqual([
       { id: 'photo-id', kind: 'before', url: '/photos/photo-id' },
