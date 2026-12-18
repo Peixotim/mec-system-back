@@ -1,5 +1,6 @@
 import type { Photo } from '../photos/photo.entity.js';
 import type { ServiceOrder } from '../orders/serviceOrder.entity.js';
+import { quoteApproval } from '../quotes/quoteApproval.js';
 import type { Vehicle } from '../vehicles/vehicle.entity.js';
 
 export type PhotoUrl = (photoId: string) => string;
@@ -26,6 +27,9 @@ export function toClientOrder(order: ServiceOrder, vehicle: Vehicle, photoUrl: P
     mileageKm: order.mileageKm,
     createdAt: order.createdAt,
     finishedAt: order.finishedAt,
+    // Only the first name: whoever holds the link reads it.
+    customerFirstName: vehicle.customer.name.trim().split(/\s+/)[0],
+    quote: quoteApproval(order),
     vehicle: {
       plate: vehicle.plate,
       brand: vehicle.brand,
