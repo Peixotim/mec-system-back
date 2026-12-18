@@ -67,7 +67,9 @@ Todas começam com `/api`. Erros respondem `{ "error": "mensagem" }`.
 | `GET track/:token/inspection`, `POST .../confirm` | quem tem o link |
 | `GET dashboard` | equipe; faturamento com `revenue.view`, custo com `cost.view` |
 | `GET me/orders`, `GET me/orders/:id`, `GET me/orders/:id/photos/:photoId` | cliente, só o que é dele |
+| `POST me/orders/:id/quote/approve` | cliente, só o que é dele |
 | `GET track/:token`, `GET track/:token/photos/:photoId` | quem tem o link |
+| `POST track/:token/quote/approve` | quem tem o link |
 
 ## Papéis
 

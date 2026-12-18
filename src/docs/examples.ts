@@ -22,6 +22,7 @@ const checkedItems = {
 };
 const checked = { fuelLevel: 'half', items: checkedItems, notes: '' };
 const acceptance = { name: 'Marina Souza', revision: 1 };
+const approval = { name: 'Marina Souza', revision: 1 };
 
 // Filled into the documentation page, so a route can be tried right away.
 export const examples: Record<string, object> = {
@@ -54,6 +55,8 @@ export const examples: Record<string, object> = {
   'InspectionsController.saveDelivery': { ...checked, mileageKm: '45120' },
   'MyInspectionController.confirm': acceptance,
   'TrackInspectionController.confirm': acceptance,
+  'MeController.approveQuote': approval,
+  'TrackController.approveQuote': approval,
   'EntriesController.add': { title: 'Troca de pastilhas', description: 'Dianteiras' },
   'QuotesController.add': {
     description: 'Jogo de pastilhas',

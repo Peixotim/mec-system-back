@@ -58,6 +58,16 @@ export class ServiceOrder {
   @DeleteDateColumn({ type: 'timestamptz' })
   deletedAt: Date | null;
 
+  // Counts the item changes, so an approval is only taken for the quote the customer read.
+  @Column({ type: 'int', default: 0 })
+  quoteRevision: number;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  quoteApprovedAt: Date | null;
+
+  @Column({ type: 'varchar', length: 80, nullable: true })
+  quoteApprovedBy: string | null;
+
   @OneToMany(() => ServiceEntry, (entry) => entry.order)
   entries: Relation<ServiceEntry[]>;
 

@@ -1,3 +1,4 @@
+import { ServiceOrder } from '../src/modules/orders/serviceOrder.entity.js';
 import { QuoteItem } from '../src/modules/quotes/quoteItem.entity.js';
 import { createTestApp, resetDatabase, signInStaff, type TestApp } from './support/app.js';
 import { createCustomer, createOrder, createVehicle } from './support/factories.js';
@@ -54,6 +55,30 @@ describe('quotes', () => {
     const { id } = created.body as { id: string };
     await client.delete(`/api/orders/${second.id}/items/${id}`).expect(404);
     expect(await items().count()).toBe(1);
+  });
+
+  it('drops the approval and counts a revision when the items change', async () => {
+    const order = await openOrder();
+    const orders = test.dataSource.getRepository(ServiceOrder);
+    const client = await signInStaff(test.app, 'owner');
+    const approve = () =>
+      orders.update(order.id, { quoteApprovedAt: new Date(), quoteApprovedBy: 'Marina' });
+    const state = () => orders.findOneByOrFail({ id: order.id });
+    const dropped = { quoteApprovedAt: null, quoteApprovedBy: null };
+
+    await approve();
+    const created = await client.post(`/api/orders/${order.id}/items`).send(item).expect(201);
+    expect(await state()).toMatchObject({ quoteRevision: 1, ...dropped });
+
+    await approve();
+    const { id } = created.body as { id: string };
+    await client.delete(`/api/orders/${order.id}/items/${id}`).expect(204);
+    expect(await state()).toMatchObject({ quoteRevision: 2, ...dropped });
+
+    const detail = await client.get(`/api/orders/${order.id}`).expect(200);
+    expect(detail.body).toMatchObject({
+      quote: { revision: 2, approvedAt: null, approvedBy: null },
+    });
   });
 
   it('keeps a finished order read only', async () => {

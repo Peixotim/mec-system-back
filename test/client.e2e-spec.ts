@@ -81,12 +81,16 @@ describe('customer area and tracking', () => {
     expect(response.body).toEqual({ error: 'Ordem de serviço não encontrada.' });
   });
 
-  it('tracks by token without cost, names, phone or access code', async () => {
+  it('tracks by token without cost, surname, phone or access code', async () => {
     const { order } = await customerWithOrder();
     const response = await anonymous().get(`/api/track/${order.token}`).expect(200);
-    expect(response.body).toMatchObject({ number: order.number, totalCents: 24000 });
+    expect(response.body).toMatchObject({
+      number: order.number,
+      totalCents: 24000,
+      customerFirstName: 'Marina',
+    });
     expect(response.text).not.toMatch(
-      /unitCostCents|costCents|marginCents|accessCode|phone|Marina|31988887777/,
+      /unitCostCents|costCents|marginCents|accessCode|phone|Souza|31988887777/,
     );
   });
 

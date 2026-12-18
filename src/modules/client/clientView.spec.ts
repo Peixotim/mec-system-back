@@ -9,6 +9,7 @@ const vehicle = {
   brand: 'Honda',
   model: 'Civic',
   year: 2019,
+  customer: { name: '  Marina Souza ', phone: '31988887777' },
 } as Vehicle;
 
 const order = {
@@ -21,6 +22,9 @@ const order = {
   mileageKm: 45000,
   createdAt: new Date('2026-12-01T12:00:00Z'),
   finishedAt: null,
+  quoteRevision: 3,
+  quoteApprovedAt: null,
+  quoteApprovedBy: null,
   entries: [
     {
       id: 'entry-id',
@@ -48,6 +52,19 @@ describe('toClientOrder', () => {
     expect(JSON.stringify(view)).not.toMatch(
       /cost|margin|phone|customerId|token|secret|order-id|vehicle-id|entry-id|item-id/i,
     );
+  });
+
+  it('carries only the first name and the state of the quote', () => {
+    expect(view.customerFirstName).toBe('Marina');
+    expect(view.quote).toEqual({ revision: 3, approvedAt: null, approvedBy: null });
+    expect(JSON.stringify(view)).not.toContain('Souza');
+  });
+
+  it('keeps the surname of who approved away from the link', () => {
+    const approvedAt = new Date('2026-12-17T12:00:00Z');
+    const approved = { ...order, quoteApprovedAt: approvedAt, quoteApprovedBy: 'Marina  Souza' };
+    const seen = toClientOrder(approved, vehicle, () => '');
+    expect(seen.quote).toEqual({ revision: 3, approvedAt, approvedBy: 'Marina' });
   });
 
   it('shows the photos by address and the totals by price', () => {

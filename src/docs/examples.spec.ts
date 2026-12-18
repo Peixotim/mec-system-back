@@ -7,7 +7,7 @@ import {
   damageSchema,
   deliverySchema,
 } from '../modules/inspections/inspections.schemas.js';
-import { itemSchema } from '../modules/quotes/quotes.schemas.js';
+import { approvalSchema, itemSchema } from '../modules/quotes/quotes.schemas.js';
 import { staffSchema } from '../modules/staff/staff.schemas.js';
 import { newVehicleSchema, vehicleSchema } from '../modules/vehicles/vehicles.schemas.js';
 import { examples } from './examples.js';
@@ -29,6 +29,8 @@ describe('swagger examples', () => {
     'InspectionsController.saveDelivery': [deliverySchema],
     'MyInspectionController.confirm': [acceptSchema],
     'TrackInspectionController.confirm': [acceptSchema],
+    'MeController.approveQuote': [approvalSchema],
+    'TrackController.approveQuote': [approvalSchema],
     'EntriesController.add': [entrySchema],
     'QuotesController.add': [itemSchema],
   };

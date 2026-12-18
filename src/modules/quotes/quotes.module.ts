@@ -7,5 +7,6 @@ import { QuotesService } from './quotes.service.js';
   imports: [OrdersModule],
   controllers: [QuotesController],
   providers: [QuotesService],
+  exports: [QuotesService],
 })
 export class QuotesModule {}

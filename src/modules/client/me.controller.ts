@@ -1,11 +1,13 @@
 import { ApiOperation } from '@nestjs/swagger';
-import { Controller, Get, Param, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { CurrentCustomer, CustomerOnly } from '../../common/access/access.decorators.js';
 import { IdPipe } from '../../common/validation/id.pipe.js';
 import type { CustomerProfile } from '../auth/auth.types.js';
 import { PhotosService } from '../photos/photos.service.js';
 import { sendPhoto } from '../photos/sendPhoto.js';
+import { approvalSchema, type ApprovalInput } from '../quotes/quotes.schemas.js';
+import { QuotesService } from '../quotes/quotes.service.js';
 import { ClientService } from './client.service.js';
 import { findPhoto, toClientOrder } from './clientView.js';
 
@@ -15,6 +17,7 @@ export class MeController {
   constructor(
     private readonly client: ClientService,
     private readonly photos: PhotosService,
+    private readonly quotes: QuotesService,
   ) {}
 
   @ApiOperation({ summary: 'Ver os próprios carros e ordens' })
@@ -32,6 +35,18 @@ export class MeController {
       order.vehicle,
       (photoId) => `/api/me/orders/${id}/photos/${photoId}`,
     );
+  }
+
+  @ApiOperation({ summary: 'Aprovar o orçamento de uma ordem própria' })
+  @Post(':id/quote/approve')
+  @HttpCode(204)
+  async approveQuote(
+    @Param('id', IdPipe) id: string,
+    @CurrentCustomer() customer: CustomerProfile,
+    @Body({ schema: approvalSchema }) input: ApprovalInput,
+  ) {
+    await this.client.ownedOrder(customer.id, id);
+    await this.quotes.approve(id, input);
   }
 
   @ApiOperation({ summary: 'Ver uma foto de uma ordem própria' })
