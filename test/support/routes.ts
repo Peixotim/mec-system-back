@@ -33,6 +33,8 @@ export const expectedRoutes = [
   'GET /api/dashboard staff',
   'GET /api/me/orders customer',
   'GET /api/me/orders/:id customer',
+  'POST /api/me/orders/:id/quote/approve customer',
+  'POST /api/track/:token/quote/approve public',
   'GET /api/track/:token public',
   'POST /api/orders/:id/entries/:entryId/photos service.write',
   'DELETE /api/orders/:id/entries/:entryId/photos/:photoId service.write',
