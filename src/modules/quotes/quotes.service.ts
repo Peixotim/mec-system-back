@@ -5,7 +5,7 @@ import { DomainError } from '../../common/errors/domainError.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { ServiceOrder } from '../orders/serviceOrder.entity.js';
 import { QuoteItem } from './quoteItem.entity.js';
-import type { ItemInput } from './quotes.schemas.js';
+import type { ApprovalInput, ItemInput } from './quotes.schemas.js';
 
 // What the customer approved is no longer the quote, so the approval goes with the change.
 const revise = (manager: EntityManager, { id, quoteRevision }: ServiceOrder) =>
@@ -14,6 +14,8 @@ const revise = (manager: EntityManager, { id, quoteRevision }: ServiceOrder) =>
     quoteApprovedAt: null,
     quoteApprovedBy: null,
   });
+
+const refused = (message: string) => new DomainError(message, 409);
 
 @Injectable()
 export class QuotesService {
@@ -26,6 +28,26 @@ export class QuotesService {
       const { id } = await manager.save(QuoteItem, { ...input, unitCostCents, orderId });
       await revise(manager, order);
       return { id };
+    });
+  }
+
+  // The customer agreeing to exactly the quote they read.
+  approve(orderId: string, { name, revision }: ApprovalInput) {
+    return this.orders.locked(orderId, async (manager, order) => {
+      if (order.status !== 'awaitingApproval') {
+        throw refused('O orçamento não está aguardando aprovação.');
+      }
+      if (!(await manager.existsBy(QuoteItem, { orderId }))) {
+        throw refused('O orçamento está vazio.');
+      }
+      if (order.quoteApprovedAt) throw refused('O orçamento já foi aprovado.');
+      if (order.quoteRevision !== revision) {
+        throw refused('O orçamento mudou. Confira de novo antes de aprovar.');
+      }
+      await manager.update(ServiceOrder, orderId, {
+        quoteApprovedAt: new Date(),
+        quoteApprovedBy: name,
+      });
     });
   }
 
