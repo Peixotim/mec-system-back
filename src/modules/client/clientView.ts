@@ -11,6 +11,9 @@ const photoView = ({ id, kind }: Photo, photoUrl: PhotoUrl) => ({ id, kind, url:
 export const findPhoto = (order: ServiceOrder, photoId: string) =>
   order.entries.flatMap((entry) => entry.photos).find((photo) => photo.id === photoId);
 
+// Whoever holds the link reads the names on it, so only first names go out.
+const firstName = (name: string) => name.trim().split(/\s+/)[0];
+
 // Copies allowed fields one by one so that cost never reaches the customer screens.
 export function toClientOrder(order: ServiceOrder, vehicle: Vehicle, photoUrl: PhotoUrl) {
   const items = order.items.map((item) => ({
@@ -20,6 +23,7 @@ export function toClientOrder(order: ServiceOrder, vehicle: Vehicle, photoUrl: P
     unitPriceCents: item.unitPriceCents,
     totalCents: item.quantity * item.unitPriceCents,
   }));
+  const approval = quoteApproval(order);
   return {
     number: order.number,
     status: order.status,
@@ -27,9 +31,8 @@ export function toClientOrder(order: ServiceOrder, vehicle: Vehicle, photoUrl: P
     mileageKm: order.mileageKm,
     createdAt: order.createdAt,
     finishedAt: order.finishedAt,
-    // Only the first name: whoever holds the link reads it.
-    customerFirstName: vehicle.customer.name.trim().split(/\s+/)[0],
-    quote: quoteApproval(order),
+    customerFirstName: firstName(vehicle.customer.name),
+    quote: { ...approval, approvedBy: approval.approvedBy && firstName(approval.approvedBy) },
     vehicle: {
       plate: vehicle.plate,
       brand: vehicle.brand,
