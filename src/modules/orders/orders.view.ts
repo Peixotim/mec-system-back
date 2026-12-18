@@ -1,4 +1,5 @@
 import { can, type Role } from '../../common/domain/permissions.js';
+import { quoteApproval } from '../quotes/quoteApproval.js';
 import type { QuoteItem } from '../quotes/quoteItem.entity.js';
 import { vehicleIdentity } from '../vehicles/vehicles.view.js';
 import type { InspectionProgress } from './inspectionProgress.js';
@@ -45,6 +46,7 @@ export function orderDetail(order: ServiceOrder, role: Role, inspection?: Inspec
     ...orderSummary(order, inspection),
     mileageKm: order.mileageKm,
     token: order.token,
+    quote: quoteApproval(order),
     entries: order.entries.map((entry) => ({
       id: entry.id,
       title: entry.title,
